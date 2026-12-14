@@ -50,6 +50,24 @@ Design decisions (see `notebooks/02_similarity.ipynb`):
   71.5% vs 61.3% random (same secondary category). % of matches sharing the product's key
   hero active: 87.6% (was 32.6% before the active rule).
 
+Sentiment (`ml/sentiment.py`, model `cardiffnlp/twitter-roberta-base-sentiment-latest`, MPS):
+- Sample: up to 150 reviews per recommendable product (40% most helpful, 30% most recent,
+  30% random, seed 42) = 203,883 reviews, ~72 min on MPS (~47 reviews/s). Input = title + text.
+  The run checkpoints to `data/processed/sentiment/` and resumes if re-run with the same N.
+- `review_sentiment.parquet`: review_id (= row number in reviews_clean), product_id, skin_type,
+  rating, label, p_negative/p_neutral/p_positive, sentiment = P(pos) − P(neg).
+- `product_sentiment.parquet` (1,875 products): sentiment_score, pct_positive, pct_negative,
+  n_reviews_scored, the same per skin type (NaN below 10 reviews of that type), and
+  top_positive_phrases / top_negative_phrases (2–3 word pros/cons; brand/product-name phrases
+  and boilerplate filtered out).
+- Vs stars: 86.9% accuracy, 93.4% excluding 3★, balanced 64.7%. The model rarely predicts
+  neutral (3★ reviews are mixed, not neutral), so prefer the continuous `sentiment` value.
+  Product sentiment vs avg stars r = 0.86.
+- Re-ranking in `find_similar`: final = similarity × (1 + w × sentiment), w = `SENTIMENT_WEIGHT`
+  = 0.3 (sweep: top-10 sentiment 0.53 → 0.61, similarity −0.9%, 85% of lists unchanged).
+  Optional `skin_type` uses that skin type's score, falling back to overall. On automatically
+  when `product_sentiment.parquet` sits next to the similarity folder; `sentiment_weight=0` = off.
+
 Raw and processed data are gitignored. Never commit data, model binaries, or credentials.
 The Kaggle token lives at `~/.kaggle/access_token`: never print, copy, or commit it.
 Re-download with:
@@ -82,6 +100,9 @@ pip install -r requirements.txt
 python ml/inspect_data.py        # raw data overview
 python ml/clean.py               # raw CSVs -> data/processed/*.parquet (~10s)
 python ml/similarity.py          # build similarity artifacts + eval + examples (~5s)
+python ml/sentiment.py benchmark # reviews/s on this machine
+python ml/sentiment.py run --per-product 150   # ~72 min on MPS, resumable
+python ml/sentiment.py analyze   # validation + product_sentiment.parquet (~20s)
 pytest                           # unit tests (tests/)
 ```
 
@@ -91,7 +112,8 @@ pytest                           # unit tests (tests/)
    EDA in `notebooks/01_eda.ipynb`
 3. **Ingredient similarity**: TF-IDF on ingredient lists + cosine similarity ✅
    `ml/similarity.py`, `notebooks/02_similarity.ipynb`
-4. **Review sentiment**: Hugging Face transformer scores per review, aggregated per product
+4. **Review sentiment**: Hugging Face transformer scores per review, aggregated per product ✅
+   `ml/sentiment.py`, `notebooks/03_sentiment.ipynb`; sentiment re-ranking in `find_similar`
 5. **Clustering**: K-Means over product features
 6. **Ratings model**: gradient boosting + feature importance (what drives ratings)
 7. **Export artifacts**: precomputed similarity, sentiment, clusters, and model outputs

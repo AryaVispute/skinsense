@@ -49,6 +49,15 @@ from sklearn.preprocessing import normalize
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_PRODUCTS = ROOT / "data" / "processed" / "products_clean.parquet"
 DEFAULT_ARTIFACTS = ROOT / "data" / "processed" / "similarity"
+# Built by ml/sentiment.py. SimilarityEngine.load() attaches it when it sits next to
+# the artifacts folder, enabling sentiment-aware re-ranking in find_similar().
+SENTIMENT_FILENAME = "product_sentiment.parquet"
+SKIN_TYPES = ("dry", "oily", "combination", "normal")
+
+# Re-ranking: final_score = similarity * (1 + SENTIMENT_WEIGHT * sentiment), where
+# sentiment is a product's mean P(positive) - P(negative) in [-1, 1]. Chosen in
+# notebooks/03_sentiment.ipynb.
+SENTIMENT_WEIGHT = 0.3
 
 SEPARATOR = " | "
 FULL_WEIGHT_POSITIONS = 10
@@ -236,6 +245,14 @@ class SimilarityEngine:
         self.index = index.reset_index(drop=True)
         self.features = np.asarray(vectorizer.get_feature_names_out())
         self._row = {pid: i for i, pid in enumerate(self.index["product_id"])}
+        self.sentiment: pd.DataFrame | None = None
+
+    def attach_sentiment(self, product_sentiment: pd.DataFrame) -> "SimilarityEngine":
+        """Enable sentiment re-ranking (needs product_id, sentiment_score[_<skin>] columns)."""
+        cols = ["sentiment_score"] + [f"sentiment_score_{st}" for st in SKIN_TYPES]
+        present = [c for c in cols if c in product_sentiment]
+        self.sentiment = product_sentiment.set_index("product_id")[present]
+        return self
 
     # ---- construction / persistence ----
 
@@ -276,14 +293,22 @@ class SimilarityEngine:
         self.index.rename_axis("row").reset_index().to_parquet(out / "product_index.parquet", index=False)
 
     @classmethod
-    def load(cls, art_dir: Path | str = DEFAULT_ARTIFACTS) -> "SimilarityEngine":
+    def load(cls, art_dir: Path | str = DEFAULT_ARTIFACTS,
+             sentiment_path: Path | str | None = "auto") -> "SimilarityEngine":
+        """Load artifacts. sentiment_path="auto" attaches ../product_sentiment.parquet
+        if it exists; pass None to skip, or a path."""
         art = Path(art_dir)
         vec = joblib.load(art / "vectorizer.joblib")
         X = sparse.load_npz(art / "tfidf_matrix.npz")
         index = pd.read_parquet(art / "product_index.parquet").sort_values("row").drop(columns="row")
         cfg_path = art / "config.json"
         config = json.loads(cfg_path.read_text()) if cfg_path.exists() else {}
-        return cls(vec, X, index, config)
+        engine = cls(vec, X, index, config)
+        if sentiment_path == "auto":
+            sentiment_path = art.parent / SENTIMENT_FILENAME
+        if sentiment_path is not None and Path(sentiment_path).exists():
+            engine.attach_sentiment(pd.read_parquet(sentiment_path))
+        return engine
 
     # ---- queries ----
 
@@ -327,26 +352,60 @@ class SimilarityEngine:
         out["similarity"] = out["similarity"].round(4)
         return out
 
+    def sentiment_of(self, product_ids, skin_type: str | None = None) -> tuple[np.ndarray, np.ndarray]:
+        """(sentiment in [-1, 1], source) per product. Uses the skin type's score when it
+        exists (>= 10 reviews of that skin type), else the overall score, else 0 ("none")."""
+        ids = pd.Index(product_ids)
+        overall = self.sentiment["sentiment_score"].reindex(ids)
+        value, source = overall.copy(), pd.Series("overall", index=ids, dtype=object)
+        if skin_type is not None:
+            skin = self.sentiment[f"sentiment_score_{skin_type}"].reindex(ids)
+            value = skin.where(skin.notna(), overall)
+            source = source.where(skin.isna(), skin_type)
+        source = source.where(value.notna(), "none")
+        return value.fillna(0.0).to_numpy(), source.to_numpy()
+
     def find_similar(self, product_id: str, k: int = 10, same_category: bool = False,
                      max_price: float | None = None, exclude_variants: bool = True,
-                     max_per_brand: int | None = None) -> pd.DataFrame:
+                     max_per_brand: int | None = None, sentiment_weight: float | None = None,
+                     skin_type: str | None = None) -> pd.DataFrame:
         """Top-k most similar products, with the 5 shared ingredients that matter most.
 
         exclude_variants drops other sizes of the query product (e.g. its mini);
         matches are always shown once each (their best-matching size).
         max_per_brand caps results per brand: products of one brand often share a
         base formula, so without a cap one brand can fill the whole list.
+
+        Sentiment re-ranking (only when sentiment is attached, see attach_sentiment):
+            final_score = similarity * (1 + sentiment_weight * sentiment)
+        sentiment_weight defaults to SENTIMENT_WEIGHT; 0 turns re-ranking off.
+        skin_type ("dry", "oily", "combination", "normal") uses reviews from people
+        with that skin type when a product has enough of them.
         """
+        if skin_type is not None and skin_type not in SKIN_TYPES:
+            raise ValueError(f"skin_type must be one of {SKIN_TYPES}, got {skin_type!r}")
+        w = SENTIMENT_WEIGHT if sentiment_weight is None else sentiment_weight
+        rerank = self.sentiment is not None and w != 0
+
         r, cand = self._candidates(product_id, exclude_variants)
         if same_category:
             cand = cand[cand["secondary_category"] == self.index.at[r, "secondary_category"]]
         if max_price is not None:
             cand = cand[cand["price_usd"] <= max_price]
-        cand = cand.sort_values("similarity", ascending=False)
+        extra = []
+        if rerank:
+            cand = cand.copy()
+            cand["sentiment"], cand["sentiment_source"] = self.sentiment_of(cand["product_id"], skin_type)
+            cand["final_score"] = cand["similarity"] * (1 + w * cand["sentiment"])
+            extra = ["sentiment", "sentiment_source", "final_score"]
+        cand = cand.sort_values("final_score" if rerank else "similarity", ascending=False)
         cand = cand.drop_duplicates("variant_key")      # one size per product
         if max_per_brand is not None:
             cand = cand[cand.groupby("brand_name").cumcount() < max_per_brand]
-        return self._finish(r, cand.head(k), [])
+        out = self._finish(r, cand.head(k), extra)
+        if rerank:
+            out[["sentiment", "final_score"]] = out[["sentiment", "final_score"]].round(4)
+        return out
 
     def find_dupes(self, product_id: str, k: int = 5, min_similarity: float = 0.2) -> pd.DataFrame:
         """Similar, cheaper products in the same secondary category.
@@ -475,6 +534,39 @@ def category_match_rate(engine: SimilarityEngine, k: int = 10, same_category: bo
         "random_all": float(np.mean(rand_all)),
         "random_same_category": float(np.mean(rand_sec)),
     }
+
+
+def sentiment_weight_sweep(engine: SimilarityEngine, weights=(0, 0.15, 0.3, 0.5, 1.0),
+                           k: int = 10, skin_type: str | None = None) -> pd.DataFrame:
+    """Effect of the re-ranking weight w on every product's top-k (vectorized).
+
+    For each w: mean sentiment of the top-k (the gain), mean ingredient similarity
+    of the top-k (the cost), and overlap with the w=0 top-k (how much the list changes).
+    Only products with sentiment are re-ranked; others count as neutral (0).
+    """
+    if engine.sentiment is None:
+        raise ValueError("attach sentiment first")
+    idx = engine.index
+    S = (engine.X @ engine.X.T).toarray()
+    vk = idx["variant_key"].to_numpy()
+    S[vk[:, None] == vk[None, :]] = -np.inf
+    sent, _ = engine.sentiment_of(idx["product_id"], skin_type)
+    base = None
+    rows = []
+    for w in weights:
+        final = S * (1 + w * sent[None, :])
+        top = np.argsort(-final, axis=1)[:, :k]
+        if base is None:
+            base = top
+        overlap = np.mean([len(set(a) & set(b)) / k for a, b in zip(top, base)])
+        rows.append({
+            "w": w,
+            "mean_sentiment_topk": float(sent[top].mean()),
+            "mean_similarity_topk": float(np.take_along_axis(S, top, 1).mean()),
+            "overlap_with_w0_pct": overlap * 100,
+            "pct_topk_negative_sentiment": float((sent[top] < 0).mean() * 100),
+        })
+    return pd.DataFrame(rows).round(4)
 
 
 # --------------------------------------------------------------------------

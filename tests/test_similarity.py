@@ -199,9 +199,16 @@ def test_results_show_each_product_once(products):
 @pytest.mark.skipif(not (DEFAULT_ARTIFACTS / "config.json").exists(),
                     reason="run `python ml/similarity.py` to build artifacts")
 def test_retinol_serum_matches_contain_retinoids():
-    """Acceptance check on real data: INKEY Retinol Serum's top 5 all contain a retinoid."""
+    """Acceptance check on real data (INKEY Retinol Serum).
+
+    Ingredient ranking alone (sentiment off): all top 5 share retinol.
+    With sentiment re-ranking (on by default once product_sentiment exists), a
+    better-reviewed match may replace one, but all top 5 still contain a retinoid.
+    """
     engine = SimilarityEngine.load(DEFAULT_ARTIFACTS)
-    res = engine.find_similar("P443842", k=5, max_per_brand=2)
-    for pid, name in zip(res["product_id"], res["product_name"]):
-        assert set(engine.ingredients_of(pid)) & RETINOIDS, f"{name} has no retinoid"
-    assert all("retinol" in shared for shared in res["shared_ingredients"])
+    plain = engine.find_similar("P443842", k=5, max_per_brand=2, sentiment_weight=0)
+    assert all("retinol" in shared for shared in plain["shared_ingredients"])
+    for w in (0, None):
+        res = engine.find_similar("P443842", k=5, max_per_brand=2, sentiment_weight=w)
+        for pid, name in zip(res["product_id"], res["product_name"]):
+            assert set(engine.ingredients_of(pid)) & RETINOIDS, f"{name} has no retinoid (w={w})"
