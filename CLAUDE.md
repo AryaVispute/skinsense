@@ -14,8 +14,8 @@ Kaggle dataset `nadyinky/sephora-products-and-skincare-reviews`, downloaded to `
 
 Raw and processed data are gitignored. Never commit data, model binaries, or credentials.
 The Kaggle token lives at `~/.kaggle/access_token`: never print, copy, or commit it.
-Kaggle CLI 1.7.x (the newest that runs on Python 3.9) can't read `access_token`, so
-re-downloading the data means using the Kaggle REST API with a Bearer header.
+Re-download with:
+`kaggle datasets download -d nadyinky/sephora-products-and-skincare-reviews -p data/raw --unzip`
 
 ## Folder structure
 ```
@@ -29,7 +29,7 @@ requirements.txt  Python dependencies
 ```
 
 ## Tech stack
-- **ML / data:** Python 3.9 (`.venv`), pandas, numpy, scikit-learn, pyarrow, matplotlib,
+- **ML / data:** Python 3.12 (`.venv`, Homebrew), pandas, numpy, scikit-learn, pyarrow, matplotlib,
   Hugging Face transformers + torch
 - **Backend:** FastAPI + uvicorn
 - **Frontend:** React + TypeScript + Tailwind + shadcn/ui + Recharts
@@ -37,6 +37,7 @@ requirements.txt  Python dependencies
 
 ## Commands
 ```
+/opt/homebrew/bin/python3.12 -m venv .venv   # first time only
 source .venv/bin/activate
 pip install -r requirements.txt
 python ml/inspect_data.py        # data overview
