@@ -1,0 +1,12 @@
+pandas
+numpy
+scikit-learn
+pyarrow
+jupyter
+matplotlib
+transformers
+torch
+fastapi
+uvicorn
+pytest
+kaggle

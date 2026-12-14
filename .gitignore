@@ -1,0 +1,44 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Data (downloaded / generated — never commit)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+*.csv
+*.parquet
+*.zip
+
+# Model artifacts (large binaries)
+*.pkl
+*.joblib
+*.pt
+*.bin
+*.safetensors
+
+# Node / frontend
+node_modules/
+dist/
+.vite/
+
+# Secrets & credentials
+.env
+.env.*
+!.env.example
+kaggle.json
+access_token
+*.token
+*credentials*
+*secret*
+*.pem
+*.key
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
