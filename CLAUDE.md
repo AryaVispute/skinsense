@@ -28,17 +28,27 @@ Known limitations: a few source lists lack commas (tokens merge), and slash-join
 dual names ("pineapple fruit extract/ananas sativus...") are kept as one token.
 
 Similarity artifacts (`ml/similarity.py`) in `data/processed/similarity/`:
-`vectorizer.joblib`, `tfidf_matrix.npz` (L2-normalized, rows = products) and
-`product_index.parquet` (row ↔ product_id + metadata). Load with
+`vectorizer.joblib`, `tfidf_matrix.npz` (L2-normalized, rows = products),
+`product_index.parquet` (row ↔ product_id + metadata) and `config.json` (weighting settings).
+After changing weights, actives or the multiplier, re-run `python ml/similarity.py`. Load with
 `SimilarityEngine.load()`; query with `find_similar()` / `find_dupes()`.
 Design decisions (see `notebooks/02_similarity.ipynb`):
 - one token per ingredient; product-level IDF, `min_df=2`; position weight
   1 for positions 1–10, then 10/position.
+- Actives skip position decay (actives sit late in lists but define the product).
+  `HERO_ACTIVES` (retinoids, acids, vitamin C, niacinamide, UV filters...) get weight
+  `ACTIVE_MULTIPLIER` = 2.5; `SUPPORTING_ACTIVES` (hyaluronic acid, peptides, ceramides,
+  centella, panthenol, squalane) get 1.0. Boosting supporting actives too made common
+  ones (sodium hyaluronate, peptides) outrank the hero active. 2.5 chosen from a sweep:
+  the smallest value where INKEY Retinol Serum's top 5 all contain a retinoid.
+  Test `test_retinol_serum_matches_contain_retinoids` guards this.
 - Same-brand products share base formulas (~36% of top-10 matches are the same brand), so
   use `max_per_brand` in user-facing results. Brand-level IDF was tried and was worse.
-- `exclude_variants` (default on) hides other sizes of the same product.
-- Eval proxy: % of top-10 in same tertiary_category. 31.1% vs 11.6% random (all products);
-  72.8% vs 61.3% random (same secondary category).
+  (The active rule cut same-brand from 36% to 28%.)
+- `exclude_variants` (default on) hides other sizes of the query; matches appear once each.
+- Eval: % of top-10 in same tertiary_category: 28.9% vs 11.6% random (all products),
+  71.5% vs 61.3% random (same secondary category). % of matches sharing the product's key
+  hero active: 87.6% (was 32.6% before the active rule).
 
 Raw and processed data are gitignored. Never commit data, model binaries, or credentials.
 The Kaggle token lives at `~/.kaggle/access_token`: never print, copy, or commit it.

@@ -23,7 +23,7 @@ def products() -> pd.DataFrame:
         _product("R1", "Retinol Serum", "A", 80.0, "1 oz/ 30 mL", "Treatments", "Face Serums",
                  BASE + ["retinol", "squalane", "hyaluronic acid"]),
         _product("R2", "Retinol Night Serum", "B", 20.0, "1 oz/ 30 mL", "Treatments", "Face Serums",
-                 BASE + ["retinol", "squalane", "hyaluronic acid", "niacinamide"]),
+                 BASE + ["retinol", "squalane", "hyaluronic acid", "allantoin"]),
         _product("R3", "Retinol Cream", "C", 60.0, "1.7 oz/ 50 mL", "Moisturizers", "Moisturizers",
                  BASE + ["retinol", "shea butter", "hyaluronic acid"]),
         _product("R4", "Mini Retinol Serum", "A", 30.0, "0.3 oz/ 10 mL", "Treatments", "Face Serums",
@@ -143,3 +143,65 @@ def test_save_and_load_roundtrip(engine, tmp_path):
 def test_category_match_rate_beats_random(engine):
     res = category_match_rate(engine, k=2)
     assert 0 <= res["random_all"] <= res["model"] <= 1
+
+
+# --------------------------------------------------------------------------
+# Active-ingredient weighting (step 3.5)
+# --------------------------------------------------------------------------
+
+from ml.similarity import (  # noqa: E402
+    ACTIVE_MULTIPLIER, DEFAULT_ARTIFACTS, HERO_ACTIVES, RETINOIDS, SUPPORTING_ACTIVES,
+    ingredient_weight, missing_actives,
+)
+
+
+def test_ingredient_weight_tiers():
+    assert ingredient_weight("retinol", 25) == ACTIVE_MULTIPLIER       # hero: boosted, no decay
+    assert ingredient_weight("sodium hyaluronate", 25) == 1.0          # supporting: no decay
+    assert ingredient_weight("xanthan gum", 25) == position_weight(25)  # normal: decays
+    assert ingredient_weight("retinol", 25, active_multiplier=None) == position_weight(25)
+    assert not HERO_ACTIVES & SUPPORTING_ACTIVES
+
+
+def test_missing_actives():
+    assert missing_actives(["retinol", "water"]) == sorted(
+        (HERO_ACTIVES | SUPPORTING_ACTIVES) - {"retinol"})
+
+
+def test_late_active_drives_similarity():
+    """A shared active at position 30 should beat a shared non-active at the same spot."""
+    filler = [f"filler {i}" for i in range(28)]
+    rows = [
+        _product("Q", "Query", "A", 10.0, None, "T", "S", filler[:28] + ["shared base", "retinol"]),
+        _product("ACT", "Has retinol", "B", 10.0, None, "T", "S", ["other 1", "other 2", "retinol"]),
+        _product("BASE", "Has base", "C", 10.0, None, "T", "S", ["other 1", "other 2", "shared base"]),
+        # make "shared base" and "retinol" equally rare so only the weighting differs
+        _product("Z", "Pad", "D", 10.0, None, "T", "S", filler[:28]),
+    ]
+    e = SimilarityEngine.fit(pd.DataFrame(rows))
+    sims = dict(zip(e.index["product_id"], e.similarities("Q")))
+    assert sims["ACT"] > 2 * sims["BASE"]
+    plain = SimilarityEngine.fit(pd.DataFrame(rows), active_multiplier=None)
+    plain_sims = dict(zip(plain.index["product_id"], plain.similarities("Q")))
+    # without the rule they are near-equal (positions 29 vs 30 differ slightly)
+    assert plain_sims["ACT"] == pytest.approx(plain_sims["BASE"], rel=0.1)
+
+
+def test_results_show_each_product_once(products):
+    extra = pd.DataFrame([_product("R5", "Retinol Night Serum", "B", 40.0, "2 oz/ 60 mL",
+                                   "Treatments", "Face Serums",
+                                   BASE + ["retinol", "squalane", "hyaluronic acid", "niacinamide"])])
+    e = SimilarityEngine.fit(pd.concat([products, extra], ignore_index=True))
+    res = e.find_similar("R1", k=10)
+    assert res["product_name"].duplicated().sum() == 0  # R2 and R5 are sizes of one product
+
+
+@pytest.mark.skipif(not (DEFAULT_ARTIFACTS / "config.json").exists(),
+                    reason="run `python ml/similarity.py` to build artifacts")
+def test_retinol_serum_matches_contain_retinoids():
+    """Acceptance check on real data: INKEY Retinol Serum's top 5 all contain a retinoid."""
+    engine = SimilarityEngine.load(DEFAULT_ARTIFACTS)
+    res = engine.find_similar("P443842", k=5, max_per_brand=2)
+    for pid, name in zip(res["product_id"], res["product_name"]):
+        assert set(engine.ingredients_of(pid)) & RETINOIDS, f"{name} has no retinoid"
+    assert all("retinol" in shared for shared in res["shared_ingredients"])

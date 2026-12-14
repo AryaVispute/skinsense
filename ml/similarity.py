@@ -7,7 +7,7 @@ Builds the artifacts, prints an evaluation and example recommendations.
 Load the artifacts later (e.g. in the backend) with:
 
     from ml.similarity import SimilarityEngine
-    engine = SimilarityEngine.load("data/processed/similarity")
+    engine = SimilarityEngine.load("data/processed/similarity")   # also reads config.json
     engine.find_similar("P469502", k=10)
 
 How it works
@@ -22,6 +22,12 @@ How it works
    * Position weight: ingredient lists are ordered by concentration, so
          w(position) = 1             for positions 1-10
                      = 10 / position for later positions (20th -> 0.5, 40th -> 0.25)
+   * Active ingredients are exempt from position decay. Actives work at low
+     concentrations, so they often sit late in the list (retinol is #23 of 31 in
+     The INKEY List's retinol serum) even though they define the product.
+     HERO_ACTIVES (retinoids, acids, vitamin C, UV filters...) get a fixed weight
+     ACTIVE_MULTIPLIER (2.5); SUPPORTING_ACTIVES (hyaluronic acid, peptides,
+     ceramides...) get 1.0.
 3. Vectors are L2-normalized, so cosine similarity = dot product, in [0, 1].
    Because it's a dot product, each shared ingredient contributes
    x_a[i] * x_b[i] to the score: those contributions are the explanation.
@@ -29,6 +35,7 @@ How it works
 from __future__ import annotations
 
 import argparse
+import json
 import re
 from pathlib import Path
 
@@ -45,6 +52,51 @@ DEFAULT_ARTIFACTS = ROOT / "data" / "processed" / "similarity"
 
 SEPARATOR = " | "
 FULL_WEIGHT_POSITIONS = 10
+
+# Chosen with active_multiplier_sweep() (see notebooks/02_similarity.ipynb): 2.5 is the
+# smallest multiplier where a retinol serum's top matches all contain a retinoid; above
+# it, the share of matches sharing the hero active barely improves while the
+# same-subcategory rate keeps falling.
+ACTIVE_MULTIPLIER = 2.5
+
+# Well-known skincare actives, spelled as ml/clean.py normalizes them (plus variant
+# spellings found in the data). Two tiers:
+#   HERO actives define what a product *does* (retinol serum, BHA exfoliant, sunscreen):
+#     no position decay AND weight ACTIVE_MULTIPLIER.
+#   SUPPORTING actives are everywhere (sodium hyaluronate is in ~40% of products) and
+#     rarely define a product: no position decay, but weight 1.0. Boosting them too
+#     made a retinol serum's top match a peptide eye cream with no retinoid.
+# "ascorbyl palmitate" is left out: it's mostly used as an antioxidant preservative.
+HERO_ACTIVES = frozenset({
+    # retinoids & alternatives
+    "retinol", "retinal", "retinaldehyde", "hydroxypinacolone retinoate",
+    "retinyl palmitate", "bakuchiol",
+    # exfoliating acids
+    "salicylic acid", "glycolic acid", "lactic acid", "mandelic acid", "azelaic acid",
+    # vitamin C and derivatives
+    "ascorbic acid", "l-ascorbic acid", "3-o-ethyl ascorbic acid", "ethyl ascorbic acid",
+    "tetrahexyldecyl ascorbate", "ascorbyl glucoside", "magnesium ascorbyl phosphate",
+    "sodium ascorbyl phosphate",
+    # brightening
+    "niacinamide", "tranexamic acid", "alpha-arbutin", "alpha arbutin",
+    # acne
+    "benzoyl peroxide", "sulfur",
+    # UV filters (mineral + chemical)
+    "zinc oxide", "titanium dioxide", "ci 77891/titanium dioxide", "titanium dioxide/ci 77891",
+    "avobenzone", "homosalate", "octisalate", "octocrylene", "octinoxate",
+    "ethylhexyl methoxycinnamate", "oxybenzone", "benzophenone-3",
+})
+SUPPORTING_ACTIVES = frozenset({
+    # hydration & barrier
+    "hyaluronic acid", "sodium hyaluronate", "ceramide np", "ceramide ap", "ceramide eop",
+    "panthenol", "squalane",
+    # peptides
+    "acetyl hexapeptide-8", "palmitoyl tetrapeptide-7", "palmitoyl tripeptide-1",
+    "palmitoyl pentapeptide-4", "copper tripeptide-1",
+    # soothing (centella)
+    "centella asiatica extract", "centella asiatica leaf extract", "madecassoside", "asiaticoside",
+})
+ACTIVE_INGREDIENTS = HERO_ACTIVES | SUPPORTING_ACTIVES
 ML_PER_FL_OZ = 29.5735
 INDEX_COLUMNS = [
     "product_id", "product_name", "brand_name", "price_usd", "size", "size_ml",
@@ -77,6 +129,28 @@ def position_weight(position: int) -> float:
     if position <= FULL_WEIGHT_POSITIONS:
         return 1.0
     return FULL_WEIGHT_POSITIONS / position
+
+
+def ingredient_weight(ingredient: str, position: int,
+                      active_multiplier: float | None = ACTIVE_MULTIPLIER) -> float:
+    """Weight of one ingredient in a product's vector (before IDF).
+
+    hero active       -> active_multiplier (no position decay)
+    supporting active -> 1.0 (no position decay)
+    anything else     -> position_weight(position)
+    active_multiplier=None turns the active rules off (position weight only).
+    """
+    if active_multiplier is not None:
+        if ingredient in HERO_ACTIVES:
+            return active_multiplier
+        if ingredient in SUPPORTING_ACTIVES:
+            return 1.0
+    return position_weight(position)
+
+
+def missing_actives(vocabulary) -> list[str]:
+    """ACTIVE_INGREDIENTS names that don't occur in the vocabulary (2+ products)."""
+    return sorted(ACTIVE_INGREDIENTS - set(vocabulary))
 
 
 def parse_size_ml(size) -> float | None:
@@ -115,8 +189,12 @@ def make_vectorizer() -> TfidfVectorizer:
     )
 
 
-def weighted_tfidf(vectorizer: TfidfVectorizer, texts, use_position: bool = True) -> sparse.csr_matrix:
-    """TF-IDF x position weight, L2-normalized rows."""
+def weighted_tfidf(vectorizer: TfidfVectorizer, texts, use_position: bool = True,
+                   active_multiplier: float | None = ACTIVE_MULTIPLIER) -> sparse.csr_matrix:
+    """TF-IDF x ingredient weight (position / active rule), L2-normalized rows.
+
+    use_position=False gives plain TF-IDF (no position or active weighting).
+    """
     X = vectorizer.transform(texts).tocsr()
     if use_position:
         vocab = vectorizer.vocabulary_
@@ -127,7 +205,8 @@ def weighted_tfidf(vectorizer: TfidfVectorizer, texts, use_position: bool = True
             for pos, ing in enumerate(split_ingredients(text), start=1):
                 j = vocab.get(ing)
                 if j is not None:
-                    rows.append(i); cols.append(j); vals.append(position_weight(pos))
+                    rows.append(i); cols.append(j)
+                    vals.append(ingredient_weight(ing, pos, active_multiplier))
         P = sparse.csr_matrix((vals, (rows, cols)), shape=X.shape, dtype=np.float32)
         # Ingredients are de-duplicated per product, so each (i, j) appears once.
         X = X.multiply(P).tocsr()
@@ -149,8 +228,10 @@ def build_index(products: pd.DataFrame) -> pd.DataFrame:
 class SimilarityEngine:
     """Ingredient similarity over a fixed set of products (one row each)."""
 
-    def __init__(self, vectorizer: TfidfVectorizer, matrix: sparse.csr_matrix, index: pd.DataFrame):
+    def __init__(self, vectorizer: TfidfVectorizer, matrix: sparse.csr_matrix, index: pd.DataFrame,
+                 config: dict | None = None):
         self.vectorizer = vectorizer
+        self.config = config or {}
         self.X = matrix.tocsr()
         self.index = index.reset_index(drop=True)
         self.features = np.asarray(vectorizer.get_feature_names_out())
@@ -159,7 +240,8 @@ class SimilarityEngine:
     # ---- construction / persistence ----
 
     @classmethod
-    def fit(cls, products: pd.DataFrame, use_position: bool = True) -> "SimilarityEngine":
+    def fit(cls, products: pd.DataFrame, use_position: bool = True,
+            active_multiplier: float | None = ACTIVE_MULTIPLIER) -> "SimilarityEngine":
         """Fit on recommendable products (needs product_id, ingredients_text, ...).
 
         Note: ingredients are de-duplicated per product, so every term frequency
@@ -169,14 +251,28 @@ class SimilarityEngine:
         products = products.reset_index(drop=True)
         texts = products["ingredients_text"].tolist()
         vec = make_vectorizer().fit(texts)
-        X = weighted_tfidf(vec, texts, use_position=use_position)
-        return cls(vec, X, build_index(products))
+        X = weighted_tfidf(vec, texts, use_position=use_position, active_multiplier=active_multiplier)
+        config = {
+            "use_position": use_position,
+            "full_weight_positions": FULL_WEIGHT_POSITIONS,
+            "active_multiplier": active_multiplier if use_position else None,
+            "hero_actives": sorted(HERO_ACTIVES),
+            "supporting_actives": sorted(SUPPORTING_ACTIVES),
+        }
+        return cls(vec, X, build_index(products), config)
+
+    def transform(self, texts) -> sparse.csr_matrix:
+        """Vectorize new ingredient texts with the same settings used in fit()."""
+        return weighted_tfidf(self.vectorizer, list(texts),
+                              use_position=self.config.get("use_position", True),
+                              active_multiplier=self.config.get("active_multiplier"))
 
     def save(self, out_dir: Path | str) -> None:
         out = Path(out_dir)
         out.mkdir(parents=True, exist_ok=True)
         joblib.dump(self.vectorizer, out / "vectorizer.joblib")
         sparse.save_npz(out / "tfidf_matrix.npz", self.X)
+        (out / "config.json").write_text(json.dumps(self.config, indent=2))
         self.index.rename_axis("row").reset_index().to_parquet(out / "product_index.parquet", index=False)
 
     @classmethod
@@ -185,7 +281,9 @@ class SimilarityEngine:
         vec = joblib.load(art / "vectorizer.joblib")
         X = sparse.load_npz(art / "tfidf_matrix.npz")
         index = pd.read_parquet(art / "product_index.parquet").sort_values("row").drop(columns="row")
-        return cls(vec, X, index)
+        cfg_path = art / "config.json"
+        config = json.loads(cfg_path.read_text()) if cfg_path.exists() else {}
+        return cls(vec, X, index, config)
 
     # ---- queries ----
 
@@ -194,6 +292,10 @@ class SimilarityEngine:
             return self._row[product_id]
         except KeyError:
             raise KeyError(f"{product_id!r} is not a recommendable product") from None
+
+    def ingredients_of(self, product_id: str) -> list[str]:
+        """Ingredients of a product that are in the vocabulary (min_df=2)."""
+        return self.features[self.X[self.row_of(product_id)].indices].tolist()
 
     def similarities(self, product_id: str) -> np.ndarray:
         """Cosine similarity of one product to every product (aligned with self.index)."""
@@ -230,7 +332,8 @@ class SimilarityEngine:
                      max_per_brand: int | None = None) -> pd.DataFrame:
         """Top-k most similar products, with the 5 shared ingredients that matter most.
 
-        exclude_variants drops other sizes of the same product (e.g. the mini).
+        exclude_variants drops other sizes of the query product (e.g. its mini);
+        matches are always shown once each (their best-matching size).
         max_per_brand caps results per brand: products of one brand often share a
         base formula, so without a cap one brand can fill the whole list.
         """
@@ -240,6 +343,7 @@ class SimilarityEngine:
         if max_price is not None:
             cand = cand[cand["price_usd"] <= max_price]
         cand = cand.sort_values("similarity", ascending=False)
+        cand = cand.drop_duplicates("variant_key")      # one size per product
         if max_per_brand is not None:
             cand = cand[cand.groupby("brand_name").cumcount() < max_per_brand]
         return self._finish(r, cand.head(k), [])
@@ -263,6 +367,8 @@ class SimilarityEngine:
         their_value = np.where(by_ml, cand["price_per_ml"], cand["price_usd"])
         cand["savings_pct"] = (1 - their_value / my_value) * 100
         cand = cand[cand["savings_pct"] > 0]
+        # one size per product: keep the best-value size of each match
+        cand = cand.sort_values(["similarity", "savings_pct"], ascending=False).drop_duplicates("variant_key")
 
         out = self._finish(r, cand.nlargest(k, "similarity"),
                            ["size", "price_per_ml", "compared_by", "savings_pct"])
@@ -274,6 +380,68 @@ class SimilarityEngine:
 # --------------------------------------------------------------------------
 # Evaluation
 # --------------------------------------------------------------------------
+
+def top_k_matches(engine: SimilarityEngine, k: int = 10, same_category: bool = False) -> np.ndarray:
+    """Row indices of every product's top-k matches (self and size variants excluded)."""
+    idx = engine.index
+    S = (engine.X @ engine.X.T).toarray()
+    vk = idx["variant_key"].to_numpy()
+    S[vk[:, None] == vk[None, :]] = -np.inf          # self and size variants
+    if same_category:
+        sec = idx["secondary_category"].to_numpy(dtype=object)
+        S[sec[:, None] != sec[None, :]] = -np.inf
+    return np.argpartition(-S, k, axis=1)[:, :k]
+
+
+def same_brand_rate(engine: SimilarityEngine, k: int = 10) -> float:
+    """Share of top-k matches from the product's own brand (lower = more variety)."""
+    brand = engine.index["brand_name"].to_numpy()
+    return float((brand[top_k_matches(engine, k)] == brand[:, None]).mean())
+
+
+def key_active_rate(engine: SimilarityEngine, products: pd.DataFrame, k: int = 10) -> float:
+    """For products containing a hero active, share of top-k matches that contain its
+    *key* hero active (its rarest one, by IDF). Measures "a retinol serum's matches
+    have retinol". Supporting actives are ignored: almost everything has one."""
+    vocab, idf = engine.vectorizer.vocabulary_, engine.vectorizer.idf_
+    lists = [set(split_ingredients(t)) for t in products["ingredients_text"]]
+    topk = top_k_matches(engine, k)
+    rates = []
+    for i, ings in enumerate(lists):
+        actives = [a for a in ings & HERO_ACTIVES if a in vocab]
+        if actives:
+            key = max(actives, key=lambda a: idf[vocab[a]])
+            rates.append(np.mean([key in lists[j] for j in topk[i]]))
+    return float(np.mean(rates))
+
+
+RETINOIDS = frozenset({"retinol", "retinal", "retinaldehyde", "hydroxypinacolone retinoate",
+                       "retinyl palmitate"})
+
+
+def retinoid_matches(engine: SimilarityEngine, product_id: str = EXAMPLE_PRODUCTS["Retinol serum"],
+                     k: int = 5) -> int:
+    """How many of the retinol example's top-k matches (max 2 per brand) contain a retinoid."""
+    res = engine.find_similar(product_id, k=k, max_per_brand=2)
+    return int(sum(bool(set(engine.ingredients_of(pid)) & RETINOIDS) for pid in res["product_id"]))
+
+
+def active_multiplier_sweep(products: pd.DataFrame, multipliers=(1.0, 1.5, 2.0, 2.5, 3.0),
+                            k: int = 10) -> pd.DataFrame:
+    """Evaluate the engine for several active multipliers (plus 'no active rule')."""
+    rows = []
+    for m in (None, *multipliers):
+        e = SimilarityEngine.fit(products, active_multiplier=m)
+        rows.append({
+            "active_multiplier": "off (step 3)" if m is None else m,
+            "same_subcategory_pct": category_match_rate(e, k)["model"] * 100,
+            "same_subcategory_within_category_pct": category_match_rate(e, k, same_category=True)["model"] * 100,
+            "same_brand_pct": same_brand_rate(e, k) * 100,
+            "shares_key_active_pct": key_active_rate(e, products, k) * 100,
+            "retinol_example_top5_with_retinoid": retinoid_matches(e),
+        })
+    return pd.DataFrame(rows).round(1)
+
 
 def category_match_rate(engine: SimilarityEngine, k: int = 10, same_category: bool = False) -> dict:
     """Proxy metric: share of each product's top-k matches with the same tertiary_category.
@@ -287,17 +455,10 @@ def category_match_rate(engine: SimilarityEngine, k: int = 10, same_category: bo
                             (a harder baseline: "just recommend another moisturizer")
     """
     idx = engine.index
-    S = (engine.X @ engine.X.T).toarray()
-    np.fill_diagonal(S, -np.inf)
-    vk = idx["variant_key"].to_numpy()
-    S[vk[:, None] == vk[None, :]] = -np.inf          # exclude size variants (and self)
-
     tert = idx["tertiary_category"].to_numpy(dtype=object)
     sec = idx["secondary_category"].to_numpy(dtype=object)
-    if same_category:
-        S[sec[:, None] != sec[None, :]] = -np.inf
     has_tert = pd.notna(idx["tertiary_category"]).to_numpy()
-    topk = np.argpartition(-S, k, axis=1)[:, :k]
+    topk = top_k_matches(engine, k, same_category)
 
     model, rand_all, rand_sec = [], [], []
     n = len(idx)
@@ -347,7 +508,7 @@ def evaluation_table(engine: SimilarityEngine, plain: SimilarityEngine | None = 
     for same in (False, True):
         res = category_match_rate(engine, same_category=same)
         scope = "same secondary category" if same else "all products"
-        rows.append((scope, "TF-IDF + position weight", res["model"]))
+        rows.append((scope, "TF-IDF + position + actives", res["model"]))
         if plain is not None:
             rows.append((scope, "TF-IDF only (no position)",
                          category_match_rate(plain, same_category=same)["model"]))
@@ -378,6 +539,15 @@ def main() -> None:
     print(f"Ingredient vocabulary (min_df=2): {len(engine.features):,} ingredients")
     print(f"Sizes parsed to mL: {engine.index['size_ml'].notna().sum():,} / {len(engine.index):,}")
     print(f"Saved artifacts to {args.out}")
+
+    missing = missing_actives(engine.features)
+    print(f"\nActive ingredients ({len(HERO_ACTIVES)} hero, {len(SUPPORTING_ACTIVES)} supporting): "
+          f"{len(ACTIVE_INGREDIENTS) - len(missing)} of "
+          f"{len(ACTIVE_INGREDIENTS)} found in the vocabulary. Not found: {', '.join(missing) or 'none'}")
+
+    print(f"\nActive multiplier sweep (top-10 matches, all metrics in %):")
+    print(active_multiplier_sweep(products).to_string(index=False))
+    print(f"Using ACTIVE_MULTIPLIER = {ACTIVE_MULTIPLIER}")
 
     plain = SimilarityEngine.fit(products, use_position=False)
     print_evaluation(engine, plain)
