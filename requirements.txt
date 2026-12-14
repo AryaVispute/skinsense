@@ -10,3 +10,5 @@ fastapi
 uvicorn
 pytest
 kaggle
+joblib
+scipy

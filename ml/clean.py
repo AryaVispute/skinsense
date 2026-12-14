@@ -18,6 +18,8 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 SET_CATEGORIES = {"Value & Gift Sets", "Mini Size"}
+# Devices and supplements: their "ingredients" aren't comparable with topical products.
+NON_TOPICAL_CATEGORIES = {"High Tech Tools", "Wellness"}
 SKIN_TYPES = ["dry", "oily", "combination", "normal"]
 REVIEW_COLUMNS = [
     "author_id", "product_id", "rating", "is_recommended", "helpfulness",
@@ -213,6 +215,12 @@ def clean_products(raw_dir: Path, show_examples: int = 5, seed: int | None = Non
     df["ingredients_text"] = df["ingredients_list"].str.join(" | ")
     df["n_ingredients"] = df["ingredients_list"].str.len()
     df["highlights_list"] = df["highlights"].apply(parse_highlights)
+    # Products the recommender may use and suggest.
+    df["is_recommendable"] = (
+        ~df["is_set"]
+        & (df["n_ingredients"] > 0)
+        & ~df["secondary_category"].isin(NON_TOPICAL_CATEGORIES)
+    )
 
     if show_examples:
         print_examples(df, show_examples, seed)
@@ -299,6 +307,7 @@ def main() -> None:
     print(f"\n{'=' * 70}\nWrote to {args.out}\n{'=' * 70}")
     print(f"products_clean.parquet        {len(products):>9,} rows  "
           f"({products['is_set'].sum()} sets, "
+          f"{products['is_recommendable'].sum():,} recommendable, "
           f"{(products['n_ingredients'] == 0).sum()} with no ingredients)")
     print(f"reviews_clean.parquet         {len(reviews):>9,} rows")
     print(f"product_review_stats.parquet  {len(stats):>9,} rows")

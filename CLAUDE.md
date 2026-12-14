@@ -14,7 +14,8 @@ Kaggle dataset `nadyinky/sephora-products-and-skincare-reviews`, downloaded to `
 
 Cleaned outputs (`ml/clean.py`) in `data/processed/`:
 - `products_clean.parquet`: 2,420 skincare products. `is_set` flags Value & Gift Sets and
-  Mini Size (exclude from recommendations). Parsed `ingredients_list` / `ingredients_text`
+  Mini Size. `is_recommendable` (1,910) = not a set, has ingredients, and not High Tech
+  Tools / Wellness: the only products the recommender uses. Parsed `ingredients_list` / `ingredients_text`
   (" | "-joined, for TF-IDF) / `n_ingredients`, and `highlights_list`.
   List columns come back from parquet as numpy arrays, not Python lists.
 - `reviews_clean.parquet`: ~1.09M reviews with non-empty text, de-duplicated.
@@ -25,6 +26,19 @@ Ingredient parsing (`parse_ingredients`) is covered by `tests/test_clean.py`; wh
 it, add a test case and re-audit the output (most common and longest tokens).
 Known limitations: a few source lists lack commas (tokens merge), and slash-joined
 dual names ("pineapple fruit extract/ananas sativus...") are kept as one token.
+
+Similarity artifacts (`ml/similarity.py`) in `data/processed/similarity/`:
+`vectorizer.joblib`, `tfidf_matrix.npz` (L2-normalized, rows = products) and
+`product_index.parquet` (row ↔ product_id + metadata). Load with
+`SimilarityEngine.load()`; query with `find_similar()` / `find_dupes()`.
+Design decisions (see `notebooks/02_similarity.ipynb`):
+- one token per ingredient; product-level IDF, `min_df=2`; position weight
+  1 for positions 1–10, then 10/position.
+- Same-brand products share base formulas (~36% of top-10 matches are the same brand), so
+  use `max_per_brand` in user-facing results. Brand-level IDF was tried and was worse.
+- `exclude_variants` (default on) hides other sizes of the same product.
+- Eval proxy: % of top-10 in same tertiary_category. 31.1% vs 11.6% random (all products);
+  72.8% vs 61.3% random (same secondary category).
 
 Raw and processed data are gitignored. Never commit data, model binaries, or credentials.
 The Kaggle token lives at `~/.kaggle/access_token`: never print, copy, or commit it.
@@ -57,6 +71,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 python ml/inspect_data.py        # raw data overview
 python ml/clean.py               # raw CSVs -> data/processed/*.parquet (~10s)
+python ml/similarity.py          # build similarity artifacts + eval + examples (~5s)
 pytest                           # unit tests (tests/)
 ```
 
@@ -64,7 +79,8 @@ pytest                           # unit tests (tests/)
 1. **Setup**: env, data download, repo structure, inspection ✅
 2. **Data cleaning**: filter to skincare, parse ingredients, join reviews → `data/processed/` ✅
    EDA in `notebooks/01_eda.ipynb`
-3. **Ingredient similarity**: TF-IDF on ingredient lists + cosine similarity
+3. **Ingredient similarity**: TF-IDF on ingredient lists + cosine similarity ✅
+   `ml/similarity.py`, `notebooks/02_similarity.ipynb`
 4. **Review sentiment**: Hugging Face transformer scores per review, aggregated per product
 5. **Clustering**: K-Means over product features
 6. **Ratings model**: gradient boosting + feature importance (what drives ratings)
