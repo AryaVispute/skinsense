@@ -50,7 +50,7 @@ export function ProductDetail() {
 
   return (
     <>
-      <header className="border-b border-rule">
+      <header className="rose-wash border-b border-rule">
         <div className="container-page py-10 md:py-12">
           <Crumbs
             items={[
@@ -103,9 +103,9 @@ export function ProductDetail() {
                   value={pct(p.reviews.pct_recommended)}
                   note="of reviewers"
                 />
-                <div className="bg-white p-4">
+                <div className="bg-card p-4">
                   <dt className="text-xs text-graphite">Review sentiment</dt>
-                  <dd className="num mt-1 font-serif text-3xl">
+                  <dd className="num mt-1 font-semibold tracking-tight text-3xl">
                     {p.sentiment.score != null ? (p.sentiment.score > 0 ? "+" : "") + p.sentiment.score.toFixed(2) : "–"}
                   </dd>
                   <div className="mt-2">
@@ -128,10 +128,10 @@ export function ProductDetail() {
             setParams(next, { replace: true })
           }}
         >
-          <div className="-mx-5 overflow-x-auto px-5 md:mx-0 md:px-0">
-            <TabsList variant="line" className="w-max">
+          <div>
+            <TabsList variant="line" className="w-full flex-wrap justify-start gap-y-2 group-data-horizontal/tabs:h-auto sm:w-max">
               {TABS.map((t) => (
-                <TabsTrigger key={t} value={t} className="px-3">
+                <TabsTrigger key={t} value={t} className="h-9 flex-none px-3 after:bg-rose-400">
                   {TAB_LABEL[t]}
                 </TabsTrigger>
               ))}
@@ -168,9 +168,9 @@ export function ProductDetail() {
 
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="bg-white p-4">
+    <div className="bg-card p-4">
       <dt className="text-xs text-graphite">{label}</dt>
-      <dd className="num mt-1 font-serif text-3xl">{value}</dd>
+      <dd className="num mt-1 font-semibold tracking-tight text-3xl">{value}</dd>
       {note && <dd className="mt-1 text-xs text-graphite">{note}</dd>}
     </div>
   )
@@ -216,7 +216,7 @@ function Overview({ p }: { p: Detail }) {
           <ul className="mt-4 space-y-3">
             {p.flagged_ingredients.map((f) => (
               <li key={f.name} className="flex gap-3">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-700" strokeWidth={1.5} aria-hidden />
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warn-ink" strokeWidth={1.5} aria-hidden />
                 <span>
                   <span className="text-ink">{f.name}</span> <span className="text-graphite">({f.label}). {f.reason}</span>
                 </span>
@@ -229,21 +229,21 @@ function Overview({ p }: { p: Detail }) {
       </section>
 
       <aside className="space-y-6 lg:col-span-5">
-        <div className="rounded-xl border border-rule p-5">
+        <div className="card-glow rounded-xl p-5">
           <p className="text-sm text-graphite">Product group</p>
-          <p className="mt-2 font-serif text-2xl">{p.cluster.name}</p>
+          <p className="mt-2 font-semibold tracking-tight text-2xl">{p.cluster.name}</p>
           {c && <p className="mt-2 text-sm leading-relaxed text-graphite">{c.description}</p>}
           <div className="mt-4 flex flex-wrap gap-4 text-sm">
-            <Link to={`/map?cluster=${p.cluster.id}&focus=${p.product_id}`} className="text-rose-700 underline decoration-rose-200 underline-offset-4 hover:decoration-rose-700">
+            <Link to={`/map?cluster=${p.cluster.id}&focus=${p.product_id}`} className="text-accent-ink underline decoration-tint-edge underline-offset-4 hover:decoration-accent-ink">
               See it on the product map
             </Link>
-            <Link to={`/products?cluster=${p.cluster.id}`} className="text-rose-700 underline decoration-rose-200 underline-offset-4 hover:decoration-rose-700">
+            <Link to={`/products?cluster=${p.cluster.id}`} className="text-accent-ink underline decoration-tint-edge underline-offset-4 hover:decoration-accent-ink">
               Browse the group
             </Link>
           </div>
         </div>
         {p.highlights.length > 0 && (
-          <div className="rounded-xl border border-rule p-5">
+          <div className="card-glow rounded-xl p-5">
             <p className="text-sm text-graphite">Sephora highlights</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {p.highlights.map((h) => (
@@ -252,7 +252,7 @@ function Overview({ p }: { p: Detail }) {
             </div>
           </div>
         )}
-        <div className="rounded-xl border border-rule p-5 text-sm text-graphite">
+        <div className="card-glow rounded-xl p-5 text-sm text-graphite">
           <span className="num text-ink">{int(p.loves_count)}</span> Sephora shoppers have loved this product.
           Ingredient list of <span className="num text-ink">{p.ingredients.length}</span> {p.ingredients.length === 1 ? "item" : "items"}.
         </div>
@@ -275,7 +275,7 @@ function Ingredients({ p }: { p: Detail }) {
             return (
               <li
                 key={`${i.position}-${i.name}`}
-                className={`grid grid-cols-[2.5rem_1fr] gap-3 py-2.5 pl-2 ${i.is_key_active ? "bg-rose-50" : f ? "bg-amber-50/60" : ""}`}
+                className={`grid grid-cols-[2.5rem_1fr] gap-3 py-2.5 pl-2 ${i.is_key_active ? "bg-tint" : f ? "bg-warn-bg/60" : ""}`}
               >
                 <span className="num pt-0.5 text-sm text-stone">{i.position}</span>
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -297,7 +297,7 @@ function Ingredients({ p }: { p: Detail }) {
         </ol>
       </div>
       <aside className="space-y-4 text-sm text-graphite lg:col-span-4">
-        <div className="rounded-xl border border-rule p-5">
+        <div className="card-glow rounded-xl p-5">
           <p className="font-medium text-ink">Reading the list</p>
           <p className="mt-2 leading-relaxed">
             Ingredients are listed from highest to lowest concentration. SkinSense counts the first ten in full and
@@ -305,10 +305,10 @@ function Ingredients({ p }: { p: Detail }) {
           </p>
           <ul className="mt-4 space-y-2">
             <li className="flex items-center gap-2">
-              <span className="size-3 rounded-sm border border-rose-200 bg-rose-50" aria-hidden /> Key active
+              <span className="size-3 rounded-sm border border-tint-edge bg-tint" aria-hidden /> Key active
             </li>
             <li className="flex items-center gap-2">
-              <span className="size-3 rounded-sm border border-amber-300 bg-amber-50" aria-hidden /> Flagged: a common irritant for sensitive skin
+              <span className="size-3 rounded-sm border border-warn-edge bg-warn-bg" aria-hidden /> Flagged: a common irritant for sensitive skin
             </li>
           </ul>
         </div>
@@ -356,16 +356,16 @@ function ReviewsInsight({ p }: { p: Detail }) {
           <div className="mt-6 h-64" role="img" aria-label={`Sentiment by skin type: ${chartRows.map((r) => `${r.skin} ${r.sentiment?.toFixed(2)}`).join(", ")}`}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartRows} layout="vertical" margin={{ top: 4, right: 48, bottom: 4, left: 8 }} barCategoryGap={14}>
-                <XAxis type="number" domain={[-1, 1]} ticks={[-1, -0.5, 0, 0.5, 1]} tick={{ fontSize: 12, fill: "#565656" }} axisLine={false} tickLine={false} />
-                <YAxis type="category" dataKey="skin" width={96} tick={{ fontSize: 13, fill: "#000" }} axisLine={false} tickLine={false} />
-                <ReferenceLine x={0} stroke="#8a8a8a" />
+                <XAxis type="number" domain={[-1, 1]} ticks={[-1, -0.5, 0, 0.5, 1]} tick={{ fontSize: 12, fill: "var(--chart-axis)" }} axisLine={false} tickLine={false} />
+                <YAxis type="category" dataKey="skin" width={96} tick={{ fontSize: 13, fill: "var(--chart-ink)" }} axisLine={false} tickLine={false} />
+                <ReferenceLine x={0} stroke="var(--chart-axis)" />
                 <Tooltip
-                  cursor={{ fill: "#f6f6f6" }}
+                  cursor={{ fill: "var(--chart-cursor)" }}
                   content={({ active, payload }) => {
                     const r = payload?.[0]?.payload as (typeof chartRows)[number] | undefined
                     if (!active || !r) return null
                     return (
-                      <div className="rounded-md border border-rule bg-white px-3 py-2 text-xs shadow-sm">
+                      <div className="rounded-md border border-rule bg-card px-3 py-2 text-xs shadow-sm">
                         <p className="font-medium text-ink">{r.skin} skin</p>
                         <p className="num text-graphite">Sentiment {r.sentiment?.toFixed(2)} from {r.scored} scored reviews</p>
                         <p className="num text-graphite">{r.rating?.toFixed(2) ?? "–"}★ from {int(r.reviews)} ratings</p>
@@ -375,9 +375,9 @@ function ReviewsInsight({ p }: { p: Detail }) {
                 />
                 <Bar dataKey="sentiment" radius={4} isAnimationActive={false}>
                   {chartRows.map((r) => (
-                    <Cell key={r.skin} fill={(r.sentiment ?? 0) >= 0 ? "#cb7087" : "#565656"} />
+                    <Cell key={r.skin} fill={(r.sentiment ?? 0) >= 0 ? "var(--chart-rose)" : "var(--chart-neg)"} />
                   ))}
-                  <LabelList dataKey="sentiment" position="right" formatter={(v: unknown) => (typeof v === "number" ? v.toFixed(2) : "")} style={{ fontSize: 12, fill: "#000" }} />
+                  <LabelList dataKey="sentiment" position="right" formatter={(v: unknown) => (typeof v === "number" ? v.toFixed(2) : "")} style={{ fontSize: 12, fill: "var(--chart-ink)" }} />
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -423,7 +423,7 @@ function ReviewsInsight({ p }: { p: Detail }) {
 
 function PhraseList({ title, items, tone }: { title: string; items: string[]; tone: "rose" | "plain" }) {
   return (
-    <div className="rounded-xl border border-rule p-5">
+    <div className="card-glow rounded-xl p-5">
       <p className="text-sm font-medium text-ink">{title}</p>
       {items.length ? (
         <ul className="mt-3 flex flex-wrap gap-2">
@@ -478,7 +478,7 @@ function Similar({ p }: { p: Detail }) {
                 aria-checked={skin === o.value}
                 onClick={() => setSkin(o.value)}
                 className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
-                  skin === o.value ? "bg-ink text-white" : "text-graphite hover:text-ink"
+                  skin === o.value ? "bg-primary text-primary-foreground" : "text-graphite hover:text-ink"
                 }`}
               >
                 {o.label}
@@ -486,7 +486,7 @@ function Similar({ p }: { p: Detail }) {
             ))}
           </div>
           <label className="flex items-center gap-2 text-sm text-graphite">
-            <input type="checkbox" checked={sameCategory} onChange={(e) => setSameCategory(e.target.checked)} className="size-4 accent-black" />
+            <input type="checkbox" checked={sameCategory} onChange={(e) => setSameCategory(e.target.checked)} className="size-4 accent-rose-500" />
             Same category only
           </label>
         </div>
@@ -558,7 +558,7 @@ function Dupes({ p }: { p: Detail }) {
                 footer={
                   <div>
                     <p className="flex items-baseline gap-2">
-                      <span className="num font-serif text-3xl text-rose-600">{Math.round(r.savings_pct)}%</span>
+                      <span className="num font-semibold tracking-tight text-3xl text-accent-ink">{Math.round(r.savings_pct)}%</span>
                       <span className="text-sm text-graphite">
                         cheaper {r.compared_by === "price_per_ml" ? "per mL" : "on price"}
                       </span>

@@ -33,7 +33,7 @@ export function ErrorState({
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="rounded-lg border border-dashed border-rule px-6 py-12 text-center">
-      <p className="font-serif text-2xl text-ink">{title}</p>
+      <p className="font-semibold tracking-tight text-2xl text-ink">{title}</p>
       {children && <div className="mx-auto mt-2 max-w-md text-sm text-graphite">{children}</div>}
       {action && <div className="mt-5">{action}</div>}
     </div>

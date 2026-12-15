@@ -1,12 +1,12 @@
-// MaskedHeading by React Bits (reactbits.dev, MIT + Commons Clause). Unmodified; types in MaskedHeading.d.ts.
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react';
-import { gsap } from 'gsap';
+'use client';
 
-import './MaskedHeading.css';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react';
+import type { CSSProperties, ElementType } from 'react';
+import { gsap } from 'gsap';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
-const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const clamp = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v);
 
 const SPOT_MASK = `radial-gradient(circle var(--mh-spot-r, 160px) at var(--mh-spot-x, 50%) var(--mh-spot-y, 50%), ${Array.from(
   { length: 9 },
@@ -17,7 +17,70 @@ const SPOT_MASK = `radial-gradient(circle var(--mh-spot-r, 160px) at var(--mh-sp
   }
 ).join(', ')})`;
 
-const MaskedHeading = ({
+type Reveal = 'rise' | 'scale' | 'blur' | 'wipe' | 'fade' | 'none';
+type Trigger = 'view' | 'mount' | 'hover';
+
+export interface MaskedHeadingProps {
+  text?: string;
+  tag?: ElementType;
+  mediaType?: 'image' | 'video';
+  src?: string;
+  poster?: string;
+  fillScale?: number;
+  parallax?: number;
+  drift?: number;
+  hoverZoom?: number;
+  brightness?: number;
+  saturation?: number;
+  grayscale?: boolean;
+  tint?: string;
+  spotlight?: boolean;
+  spotlightRadius?: number;
+  outline?: boolean;
+  outlineColor?: string;
+  outlineWidth?: number;
+  reveal?: Reveal;
+  duration?: number;
+  stagger?: number;
+  trigger?: Trigger;
+  align?: 'left' | 'center' | 'right';
+  weight?: number;
+  tracking?: number;
+  lineHeight?: number;
+  textScale?: number;
+  className?: string;
+  style?: CSSProperties;
+  [key: string]: unknown;
+}
+
+interface Settings {
+  fillScale: number;
+  parallax: number;
+  drift: number;
+  hoverZoom: number;
+  brightness: number;
+  saturation: number;
+  grayscale: boolean;
+  textScale: number;
+  spotlight: boolean;
+}
+
+interface GlyphBox {
+  x: number;
+  y: number;
+  w: number;
+  cx: number;
+  cy: number;
+  lc: number;
+}
+
+interface GlyphState {
+  x: number;
+  y: number;
+  s: number;
+}
+
+const MaskedHeading: React.FC<MaskedHeadingProps> = ({
   text = 'Designed in the details',
   tag = 'h2',
   mediaType = 'image',
@@ -48,28 +111,38 @@ const MaskedHeading = ({
   className = '',
   style,
   ...rest
-}) => {
-  const rootRef = useRef(null);
-  const measureRef = useRef(null);
-  const revealRef = useRef(null);
-  const clipRef = useRef(null);
-  const mediaRef = useRef(null);
-  const wordRefs = useRef([]);
-  const baseRefs = useRef([]);
-  const glyphRefs = useRef([]);
-  const lineRefs = useRef([]);
-  const boxesRef = useRef([]);
-  const statesRef = useRef([]);
-  const tweenRef = useRef(null);
+}: MaskedHeadingProps) => {
+  const rootRef = useRef<HTMLElement | null>(null);
+  const measureRef = useRef<HTMLSpanElement | null>(null);
+  const revealRef = useRef<HTMLSpanElement | null>(null);
+  const clipRef = useRef<HTMLSpanElement | null>(null);
+  const mediaRef = useRef<HTMLSpanElement | null>(null);
+  const wordRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const baseRefs = useRef<(HTMLElement | null)[]>([]);
+  const glyphRefs = useRef<(SVGTextElement | null)[]>([]);
+  const lineRefs = useRef<(SVGTextElement | null)[]>([]);
+  const boxesRef = useRef<GlyphBox[]>([]);
+  const statesRef = useRef<GlyphState[]>([]);
+  const tweenRef = useRef<gsap.core.Animation | null>(null);
   const offsetRef = useRef({ x: 0, y: 0, tx: 0, ty: 0, zoom: 0, px: 0, py: 0, sx: 0, sy: 0, lit: false });
   const paintRef = useRef({ transform: '', filter: '', spot: '' });
-  const wakeRef = useRef(() => {});
+  const wakeRef = useRef<() => void>(() => {});
 
   const clipId = `mh-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const words = useMemo(() => String(text).split(/\s+/).filter(Boolean), [text]);
   const glyphs = useMemo(() => words.flatMap((word, w) => Array.from(word).map(char => ({ char, w }))), [words]);
 
-  const settingsRef = useRef({});
+  const settingsRef = useRef<Settings>({
+    fillScale: 1,
+    parallax: 0,
+    drift: 0,
+    hoverZoom: 0,
+    brightness: 1,
+    saturation: 1,
+    grayscale: false,
+    textScale: 0.115,
+    spotlight: false
+  });
   settingsRef.current = {
     fillScale,
     parallax,
@@ -147,13 +220,13 @@ const MaskedHeading = ({
     const rootRect = root.getBoundingClientRect();
     const ratio = root.offsetWidth ? rootRect.width / root.offsetWidth || 1 : 1;
     const range = document.createRange();
-    const boxes = [];
+    const boxes: GlyphBox[] = [];
     let index = 0;
 
     for (let w = 0; w < wordRefs.current.length; w += 1) {
       const box = wordRefs.current[w];
       const base = baseRefs.current[w];
-      const node = box?.firstChild;
+      const node = box?.firstChild as Text | null | undefined;
       if (!box || !base || !node || node.nodeType !== 3) {
         index += Array.from(box?.textContent ?? '').length;
         continue;
@@ -172,7 +245,7 @@ const MaskedHeading = ({
         index += 1;
       }
     }
-    const lines = new Map();
+    const lines = new Map<number, { left: number; right: number }>();
     for (const box of boxes) {
       if (!box) continue;
       const line = lines.get(box.y) ?? { left: Infinity, right: -Infinity };
@@ -183,11 +256,11 @@ const MaskedHeading = ({
     for (const box of boxes) {
       if (!box) continue;
       const line = lines.get(box.y);
-      box.lc = (line.left + line.right) / 2;
+      if (line) box.lc = (line.left + line.right) / 2;
     }
     boxesRef.current = boxes;
 
-    const write = el => {
+    const write = (el: SVGTextElement) => {
       if (!el) return;
       el.style.fontFamily = cs.fontFamily;
       el.style.fontSize = cs.fontSize;
@@ -229,7 +302,7 @@ const MaskedHeading = ({
     let visible = true;
     let hovering = false;
 
-    const frame = now => {
+    const frame = (now: number) => {
       raf = 0;
       if (needsSync) {
         needsSync = false;
@@ -290,7 +363,7 @@ const MaskedHeading = ({
     };
     wakeRef.current = wake;
 
-    const onMove = e => {
+    const onMove = (e: PointerEvent) => {
       const s = settingsRef.current;
       const r = root.getBoundingClientRect();
       const nx = ((e.clientX - r.left) / (r.width || 1)) * 2 - 1;
@@ -302,7 +375,7 @@ const MaskedHeading = ({
       if (s.spotlight) wake();
     };
 
-    const onEnter = e => {
+    const onEnter = (e: PointerEvent) => {
       hovering = e.pointerType !== 'touch';
       onMove(e);
       wake();
@@ -356,13 +429,13 @@ const MaskedHeading = ({
     const root = rootRef.current;
     const layer = revealRef.current;
     if (!root || !layer) return undefined;
-    const states = glyphs.map(() => ({ x: 0, y: 0, s: 1 }));
+    const states: GlyphState[] = glyphs.map(() => ({ x: 0, y: 0, s: 1 }));
     statesRef.current = states;
     if (!states.length) return undefined;
 
     const em = () => parseFloat(window.getComputedStyle(root).fontSize) || 48;
-    const wordDelay = i => glyphs[i].w * stagger;
-    const letterDelay = i => i * stagger * 0.35;
+    const wordDelay = (i: number) => glyphs[i].w * stagger;
+    const letterDelay = (i: number) => i * stagger * 0.35;
 
     const clearLayer = () => {
       gsap.set(layer, { opacity: 1, scale: 1 });
@@ -508,12 +581,12 @@ const MaskedHeading = ({
     return () => tweenRef.current?.kill();
   }, [reveal, trigger, duration, stagger, glyphs, renderGlyphs]);
 
-  const Tag = tag;
+  const Tag = tag as unknown as React.FC<Record<string, unknown>>;
 
   return (
     <Tag
       ref={rootRef}
-      className={`masked-heading ${className}`.trim()}
+      className={`relative w-full m-0 p-0 antialiased [text-wrap:balance] ${className}`.trim()}
       style={{
         textAlign: align,
         fontWeight: weight,
@@ -523,33 +596,33 @@ const MaskedHeading = ({
       }}
       {...rest}
     >
-      <span ref={measureRef} className="masked-heading__measure">
+      <span ref={measureRef} className="text-transparent">
         {words.map((word, i) => (
           <span
             key={`${word}-${i}`}
-            ref={el => {
+            ref={(el: HTMLSpanElement | null) => {
               wordRefs.current[i] = el;
             }}
-            className="masked-heading__word"
+            className="inline-block whitespace-pre [&:not(:last-child)]:after:content-['_']"
           >
             {word}
             <i
-              ref={el => {
+              ref={(el: HTMLElement | null) => {
                 baseRefs.current[i] = el;
               }}
-              className="masked-heading__baseline"
+              className="inline-block w-0 h-0"
             />
           </span>
         ))}
       </span>
 
-      <svg className="masked-heading__defs" aria-hidden="true" focusable="false">
+      <svg className="absolute w-0 h-0 overflow-hidden" aria-hidden="true" focusable="false">
         <defs>
           <clipPath id={clipId} clipPathUnits="userSpaceOnUse">
             {glyphs.map((glyph, i) => (
               <text
                 key={i}
-                ref={el => {
+                ref={(el: SVGTextElement | null) => {
                   glyphRefs.current[i] = el;
                 }}
               >
@@ -560,16 +633,24 @@ const MaskedHeading = ({
         </defs>
       </svg>
 
-      <span ref={revealRef} className="masked-heading__reveal">
+      <span ref={revealRef} className="absolute inset-0 block pointer-events-none">
         <span
           ref={clipRef}
-          className="masked-heading__clip"
-          style={{ clipPath: `url(#${clipId})`, '--mh-spot-r': `${Math.max(1, spotlightRadius)}px` }}
+          className="absolute inset-0 block"
+          style={
+            {
+              clipPath: `url(#${clipId})`,
+              ['--mh-spot-r' as string]: `${Math.max(1, spotlightRadius)}px`
+            } as CSSProperties
+          }
         >
-          <span ref={mediaRef} className="masked-heading__media">
+          <span
+            ref={mediaRef}
+            className="absolute inset-0 block [background:color-mix(in_srgb,currentColor_10%,transparent)] [will-change:transform,filter]"
+          >
             {mediaType === 'video' ? (
               <video
-                className="masked-heading__source"
+                className="block w-full h-full object-cover select-none"
                 src={src || undefined}
                 poster={poster || undefined}
                 autoPlay
@@ -578,18 +659,25 @@ const MaskedHeading = ({
                 playsInline
               />
             ) : (
-              <img className="masked-heading__source" src={src || undefined} alt="" draggable={false} />
+              <img
+                className="block w-full h-full object-cover select-none"
+                src={src || undefined}
+                alt=""
+                draggable={false}
+              />
             )}
           </span>
-          {tint ? <span className="masked-heading__tint" style={{ background: tint }} /> : null}
+          {tint ? (
+            <span className="absolute inset-0 block mix-blend-color pointer-events-none" style={{ background: tint }} />
+          ) : null}
           {spotlight ? (
             <>
               <span
-                className="masked-heading__spot masked-heading__spot--tone"
+                className="absolute inset-0 block pointer-events-none bg-[#808080] mix-blend-saturation"
                 style={{ maskImage: SPOT_MASK, WebkitMaskImage: SPOT_MASK }}
               />
               <span
-                className="masked-heading__spot masked-heading__spot--shade"
+                className="absolute inset-0 block pointer-events-none bg-black opacity-55"
                 style={{ maskImage: SPOT_MASK, WebkitMaskImage: SPOT_MASK }}
               />
             </>
@@ -599,7 +687,7 @@ const MaskedHeading = ({
 
       {outline ? (
         <svg
-          className="masked-heading__outline"
+          className="absolute inset-0 w-full h-full overflow-visible pointer-events-none fill-none [stroke-linejoin:round]"
           aria-hidden="true"
           focusable="false"
           style={{ stroke: outlineColor || 'currentColor', strokeWidth: Math.max(0, outlineWidth) }}
@@ -607,7 +695,7 @@ const MaskedHeading = ({
           {glyphs.map((glyph, i) => (
             <text
               key={i}
-              ref={el => {
+              ref={(el: SVGTextElement | null) => {
                 lineRefs.current[i] = el;
               }}
             >

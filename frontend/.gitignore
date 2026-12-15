@@ -26,3 +26,7 @@ dist-ssr
 # Python (e2e scripts)
 __pycache__/
 .venv/
+
+# Playwright demo output
+test-results/
+playwright-report/

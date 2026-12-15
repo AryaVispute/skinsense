@@ -9,6 +9,7 @@ import { useSaved } from "@/lib/saved"
 import { CommandSearch, useCommandShortcut } from "./CommandSearch"
 import { Logo } from "./Logo"
 import { NAV_LINKS } from "./nav-links"
+import { ThemeToggle } from "./ThemeToggle"
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
 
@@ -16,7 +17,7 @@ function linkClass({ isActive }: { isActive: boolean }) {
   return [
     "relative py-1 text-sm transition-colors",
     "after:absolute after:inset-x-0 after:-bottom-[1.3rem] after:h-0.5 after:transition-colors",
-    isActive ? "text-ink after:bg-rose-500" : "text-graphite hover:text-ink after:bg-transparent",
+    isActive ? "text-ink after:bg-rose-400" : "text-graphite hover:text-ink after:bg-transparent",
   ].join(" ")
 }
 
@@ -27,7 +28,7 @@ export function Navbar() {
   useCommandShortcut(searchOpen, setSearchOpen)
 
   return (
-    <header className="sticky top-0 z-40 border-b border-rule bg-white/95 backdrop-blur-sm supports-[backdrop-filter]:bg-white/85">
+    <header className="sticky top-0 z-40 border-b border-rule bg-background/85 backdrop-blur-sm supports-[backdrop-filter]:bg-background/75">
       <div className="container-page flex h-16 items-center gap-8">
         <Logo />
         <nav aria-label="Main" className="hidden items-center gap-6 lg:flex">
@@ -55,12 +56,13 @@ export function Navbar() {
             <NavLink to="/saved" aria-label={`Saved products (${ids.length})`} className="relative">
               <Heart className="size-5" strokeWidth={1.5} />
               {ids.length > 0 && (
-                <span className="num absolute -top-0.5 -right-0.5 grid min-w-4 place-items-center rounded-full bg-ink px-1 text-[10px] leading-4 text-white">
+                <span className="num absolute -top-0.5 -right-0.5 grid min-w-4 place-items-center rounded-full bg-ink px-1 text-[10px] leading-4 text-paper">
                   {ids.length}
                 </span>
               )}
             </NavLink>
           </Button>
+          <ThemeToggle />
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open menu">
@@ -69,7 +71,7 @@ export function Navbar() {
             </SheetTrigger>
             <SheetContent side="right" className="w-[min(20rem,85vw)]">
               <SheetHeader>
-                <SheetTitle className="font-serif text-2xl font-normal">Menu</SheetTitle>
+                <SheetTitle className="font-semibold tracking-tight text-2xl">Menu</SheetTitle>
               </SheetHeader>
               <nav aria-label="Mobile" className="flex flex-col px-4">
                 {NAV_LINKS.map((l) => (

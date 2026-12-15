@@ -5,9 +5,9 @@ export function Logo({ className = "" }: { className?: string }) {
     <Link
       to="/"
       aria-label="SkinSense home"
-      className={`font-serif text-[1.45rem] leading-none tracking-[-0.02em] text-ink ${className}`}
+      className={`text-xl font-semibold leading-none tracking-[-0.03em] text-ink ${className}`}
     >
-      Skin<span className="italic">Sense</span>
+      Skin<span className="text-gradient-rose">Sense</span>
     </Link>
   )
 }

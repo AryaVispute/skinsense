@@ -157,7 +157,7 @@ function AnalyzeResults({ r }: { r: AnalyzeResponse }) {
           <ul className="mt-4 space-y-3">
             {r.flagged.map((f) => (
               <li key={f.name} className="flex gap-3">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-700" strokeWidth={1.5} aria-hidden />
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warn-ink" strokeWidth={1.5} aria-hidden />
                 <span>
                   <span className="text-ink">{f.name}</span> <Chip tone="warn">{f.label}</Chip>{" "}
                   <span className="text-sm text-graphite">{f.reason}</span>

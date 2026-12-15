@@ -144,19 +144,35 @@ npm run gen:api                              # regenerate src/api/schema.d.ts af
   `VITE_API_URL` = API base URL (default http://127.0.0.1:8000). Keep the dev server on :5173 (backend CORS).
 - openapi-typescript needs TypeScript 5, so `gen:api` runs it via `npx -p typescript@5`; don't add it as a
   devDependency (npm ERESOLVE with TS 7). TS 7 rejects `baseUrl` in tsconfig.
-- Design: black/white base; rose `#CB7087` = `rose-500` in an OKLCH 50–900 scale (`src/index.css`). rose-500 is
-  3.4:1 on white, so it's for fills/marks/large text; accent text uses rose-600/700. Fonts: Newsreader (headings,
-  big figures) + Schibsted Grotesk (UI); both have tabular figures (Hanken Grotesk was dropped: no `tnum`).
+- Themes: dark is the default (class `dark` on `<html>`); an inline script in `index.html` applies the saved
+  choice (`localStorage["skinsense:theme"]`) before first paint, `src/lib/theme.ts` + `ThemeToggle` change it.
+  Every colour is a semantic token with a light and a dark value in `src/index.css` (`text-ink`, `text-graphite`,
+  `bg-card`, `bg-section`, `bg-tint`, `text-accent-ink`, `bg-primary`, `--chart-*` for Recharts fills): use those,
+  not raw `bg-white`/`text-black`/`rose-700` text, or one theme breaks. All text pairs are ≥ 4.5:1 in both themes.
+- Palette (colorhunt): rose `#CB7087` = `rose-500` in an OKLCH 50–950 scale, petal `#EDBECA`, blush `#FFD6DC`,
+  cream `#FFF1E4`. Dark: near-black + rose-400 primary + soft pink glows (`card-glow`, `rose-wash`); light: white
+  + cream sections + blush cards + rose-600 primary. rose-500 is 3.4:1 on white: fills, marks and large text only.
+- Font: Inter only (`@fontsource-variable/inter`), hierarchy from weight and size; it has tabular figures (`num`).
   No ALL-CAPS eyebrows, middle-dot meta strings, sparkle icons or emoji. Cluster colours (`src/lib/clusters.ts`)
   are keyed by cluster name; the map also labels groups directly because 10 hues can't all be CVD-safe.
 - Honesty rules: every number shown comes from the API (`/meta` has a `stats` block for the landing page);
   no fake testimonials/logos; review phrases are labelled "from Sephora reviews"; no product photos
   (the hero heading texture is generated in `masked-heading/marble.ts`).
-- Third-party: MagicBento + MaskedHeading (React Bits), Hanging Footnote (Aceternal), persona-avatars (quiz
-  only), gsap. See the frontend README for licences.
+- Third-party: MagicBento, MaskedHeading (TS + Tailwind, the demo's "Duotone"/tinted preset with tint `#cb7087`) and
+  HoloMosaic (WebGL2, React Bits), Hanging Footnote (Aceternal), persona-avatars (quiz only), gsap. See the
+  frontend README for licences. HoloMosaic is wrapped by `holo-mosaic/RoseMosaic.tsx` (pink recolour, lazy chunk,
+  static gradient without WebGL2 or with reduced motion) and used by the intro loader (`layout/IntroLoader.tsx`:
+  ≤ 1.5 s, once per session, click/key skips, never with reduced motion) and the landing hero card.
+- Router navigations commit in a transition, so URL-state setters (Explore `update`, quiz `set`) build from
+  `window.location.search`, not the render's params: otherwise a quick second change drops the first.
 - E2E (Python Playwright, separate venv, `frontend/e2e/requirements.txt`): `e2e/flows.py [--mobile]` runs
   search → product → similar → dupe, the quiz, the ingredient checker example, map click-through and saving;
   `e2e/screenshots.py OUT /path ...` takes 1440/390 screenshots and reports console errors / failed requests.
+- Watchable demo (Node `@playwright/test`, `e2e/demo.spec.ts` + `playwright.config.ts`): `npm run demo` opens a visible
+  Chromium (slowMo 600 ms) and walks the whole site from a fresh session (intro, both themes, Cmd+K, every product
+  tab, Explore filters + save, the quiz, the checker, the map, Insights, How it works, then 390 px with the menu).
+  Fails on console errors, failed requests or 4xx/5xx. Screenshots: `frontend/test-results/demo/`, videos:
+  `frontend/test-results/demo-artifacts/*/video.webm` (gitignored). `npm run demo:headless` = same, no window.
 
 ## Folder structure
 ```
@@ -175,7 +191,7 @@ requirements.txt  Python dependencies
   Hugging Face transformers + torch
 - **Backend:** FastAPI + uvicorn
 - **Frontend:** React 19 + TypeScript 7 + Vite + Tailwind v4 + shadcn/ui + Recharts + TanStack Query
-- **Tests:** pytest; Playwright (Python) for frontend flows
+- **Tests:** pytest; Playwright (Python) for frontend flows, Playwright Test (Node) for the watchable demo
 
 ## Commands
 ```

@@ -1,12 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SkinSense: skincare matched by ingredients and reviews</title>
     <meta name="description" content="Compare 1,910 Sephora skincare products by ingredient list and review sentiment. Find cheaper dupes and products for your skin type." />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#0a0608" />
+    <script>
+      // Set the theme before first paint (no flash). Dark is the default; a saved choice wins.
+      (function () {
+        try {
+          var t = localStorage.getItem("skinsense:theme");
+          var dark = t !== "light";
+          document.documentElement.classList.toggle("dark", dark);
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#0a0608" : "#ffffff");
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

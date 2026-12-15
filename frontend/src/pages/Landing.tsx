@@ -6,6 +6,8 @@ import { Scatter, ScatterChart, ResponsiveContainer, XAxis, YAxis, ZAxis } from 
 import { useClusterMap, useClusters, useDupes, useMeta, useProduct } from "@/api/hooks"
 import { ErrorState } from "@/components/common/States"
 import MaskedHeading from "@/components/masked-heading/MaskedHeading"
+import { RoseMosaic } from "@/components/holo-mosaic/RoseMosaic"
+import { useTheme } from "@/lib/theme"
 import { MARBLE_SRC } from "@/components/masked-heading/marble"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -47,50 +49,73 @@ function Hero() {
   const meta = useMeta()
   const s = meta.data?.stats
   const narrow = useNarrow()
+  const { theme } = useTheme()
+  const dark = theme === "dark"
   return (
-    <section className="border-b border-rule">
+    <section className="rose-wash border-b border-rule">
       <div className="container-page pt-14 pb-16 md:pt-20 md:pb-24">
+        {/* React Bits Masked Heading, tinted demo settings with our rose instead of #ec4899 */}
         <MaskedHeading
           tag="h1"
           text="Know what’s in it."
+          mediaType="image"
           src={MARBLE_SRC}
-          reveal="rise"
-          trigger="mount"
-          duration={1.2}
-          stagger={0.08}
-          fillScale={1.3}
-          parallax={30}
-          drift={18}
-          hoverZoom={0.05}
-          outline
-          outlineColor="#551b30"
-          outlineWidth={0.6}
-          weight={500}
-          tracking={-0.035}
-          lineHeight={1}
-          textScale={narrow ? 0.18 : 0.115}
-          className="mx-auto max-w-6xl font-serif text-ink"
+          tint="#cb7087"
+          reveal="blur"
+          duration={1.4}
+          stagger={0.09}
+          trigger="view"
+          parallax={26}
+          drift={30}
+          fillScale={1.25}
+          brightness={dark ? 1.1 : 0.95}
+          weight={700}
+          tracking={-0.02}
+          lineHeight={1.06}
+          textScale={narrow ? 0.17 : 0.115}
+          className="mx-auto max-w-6xl text-ink"
         />
         <p className="mx-auto mt-8 max-w-2xl text-center text-lg leading-relaxed text-graphite md:text-xl">
           SkinSense compares the ingredient lists of{" "}
-          {s ? <span className="num text-ink">{int(s.n_products)}</span> : <InlineSkeleton w="3rem" />} Sephora
+          {s ? <span className="num font-semibold text-accent-ink">{int(s.n_products)}</span> : <InlineSkeleton w="3rem" />} Sephora
           skincare products and reads{" "}
-          {s ? <span className="num text-ink">{int(s.n_reviews_scored)}</span> : <InlineSkeleton w="4rem" />} of
+          {s ? <span className="num font-semibold text-accent-ink">{int(s.n_reviews_scored)}</span> : <InlineSkeleton w="4rem" />} of
           their reviews, so you can find what suits your skin, or the same formula for less.
         </p>
         <div className="mt-9 flex flex-wrap justify-center gap-3">
-          <Button asChild size="lg" className="h-11 px-5 text-base">
+          <Button asChild size="lg" className="h-11 rounded-full px-6 text-base shadow-[0_10px_30px_-12px_var(--glow)]">
             <Link to="/recommend">Find my match</Link>
           </Button>
-          <Button asChild size="lg" variant="outline" className="h-11 px-5 text-base">
+          <Button asChild size="lg" variant="outline" className="h-11 rounded-full px-6 text-base">
             <Link to="/analyze">Check an ingredient list</Link>
           </Button>
         </div>
-        <div className="mx-auto mt-16 max-w-3xl md:mt-20">
-          <DupeSpecimen />
+        <div className="mt-16 grid gap-5 md:mt-20 lg:grid-cols-12">
+          <MosaicCard reviews={s?.n_reviews_scored} />
+          <div className="lg:col-span-7">
+            <DupeSpecimen />
+          </div>
         </div>
       </div>
     </section>
+  )
+}
+
+function MosaicCard({ reviews }: { reviews?: number }) {
+  return (
+    <div className="card-glow relative min-h-80 overflow-hidden rounded-2xl lg:col-span-5" data-testid="mosaic-card">
+      <RoseMosaic className="absolute inset-0" />
+      <div className="relative flex h-full min-h-80 flex-col justify-end bg-gradient-to-t from-rose-950/85 via-rose-950/30 to-transparent p-6 text-white">
+        <p className="num text-5xl font-semibold tracking-tight md:text-6xl">{reviews ? int(reviews) : "–"}</p>
+        <p className="mt-2 max-w-xs text-white/90">reviews read by a language model, so the ranking reflects what people actually wrote.</p>
+        <Link
+          to="/how-it-works#sentiment"
+          className="mt-5 inline-flex w-fit items-center rounded-full bg-white/90 px-4 py-2 text-sm font-medium text-rose-900 transition-colors hover:bg-white"
+        >
+          How reviews are scored
+        </Link>
+      </div>
+    </div>
   )
 }
 
@@ -108,7 +133,7 @@ function DupeSpecimen() {
   const o = original.data
 
   return (
-    <figure className="rounded-xl border border-rule" aria-busy={loading}>
+    <figure className="card-glow rounded-xl" aria-busy={loading}>
       <figcaption className="flex items-baseline justify-between gap-4 border-b border-rule px-5 py-3.5 text-sm">
         <span className="text-ink">Same formula, different price</span>
         <span className="hidden text-graphite sm:inline">Live from the catalogue</span>
@@ -139,7 +164,7 @@ function DupeSpecimen() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.15, ease: [0.2, 0.7, 0.2, 1] }}
             >
-              <span className="num font-serif text-6xl leading-none text-rose-600">{Math.round(dupe.savings_pct)}%</span>
+              <span className="num font-semibold tracking-tight text-6xl leading-none text-accent-ink">{Math.round(dupe.savings_pct)}%</span>
               <span className="text-graphite">
                 cheaper {dupe.compared_by === "price_per_ml" ? "per millilitre" : "on price"}
               </span>
@@ -152,7 +177,7 @@ function DupeSpecimen() {
               <div className="mt-2 h-1.5 rounded-full bg-mist" role="img"
                    aria-label={`Ingredient similarity ${dupe.similarity.toFixed(2)} out of 1`}>
                 <motion.div
-                  className="h-full rounded-full bg-ink"
+                  className="h-full rounded-full bg-gradient-to-r from-rose-600 to-rose-400"
                   initial={reduce ? false : { width: 0 }}
                   animate={{ width: `${dupe.similarity * 100}%` }}
                   transition={{ duration: 0.9, delay: 0.25, ease: [0.2, 0.7, 0.2, 1] }}
@@ -169,7 +194,7 @@ function DupeSpecimen() {
         )}
       </div>
       <div className="border-t border-rule px-5 py-3.5 text-sm">
-        <Link to={`/products/${DUPE_EXAMPLE}?tab=dupes`} className="text-rose-700 underline decoration-rose-200 underline-offset-4 hover:decoration-rose-700">
+        <Link to={`/products/${DUPE_EXAMPLE}?tab=dupes`} className="text-accent-ink underline decoration-tint-edge underline-offset-4 hover:decoration-accent-ink">
           See every cheaper match for this oil
         </Link>
       </div>
@@ -188,10 +213,10 @@ function SpecimenSide(props: {
       {name ? (
         <>
           <span className="mt-4 text-sm text-ink">{brand}</span>
-          <Link to={href ?? "#"} className="mt-1 font-serif text-xl leading-snug text-ink hover:underline hover:decoration-rule hover:underline-offset-4">
+          <Link to={href ?? "#"} className="mt-1 font-semibold tracking-tight text-xl leading-snug text-ink hover:underline hover:decoration-rule hover:underline-offset-4">
             {name}
           </Link>
-          <span className="num mt-auto pt-6 font-serif text-4xl text-ink">{usd(price)}</span>
+          <span className="num mt-auto pt-6 font-semibold tracking-tight text-4xl text-ink">{usd(price)}</span>
           <span className="num mt-1 text-sm text-graphite">
             {size ?? "size not listed"}
             {perMl != null && <><br />{usd(perMl, 2)} per mL</>}
@@ -232,7 +257,7 @@ function Steps() {
     },
   ]
   return (
-    <section aria-labelledby="steps-title" className="border-b border-rule">
+    <section aria-labelledby="steps-title" className="border-b border-rule bg-section">
       <div className="container-page py-16 md:py-20">
         <div className="grid gap-6 md:grid-cols-12">
           <h2 id="steps-title" className="text-3xl md:col-span-4 md:text-4xl">How a recommendation is made</h2>
@@ -246,7 +271,7 @@ function Steps() {
         <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
           {steps.map((step, i) => (
             <li key={step.title} className="border-t border-ink pt-5">
-              <span className="num font-serif text-2xl text-rose-600" aria-hidden>{i + 1}</span>
+              <span className="num font-semibold tracking-tight text-2xl text-accent-ink" aria-hidden>{i + 1}</span>
               <h3 className="mt-3 text-2xl">{step.title}</h3>
               <p className="mt-3 leading-relaxed text-graphite">{step.body}</p>
             </li>
@@ -293,7 +318,7 @@ function ShelfPreview() {
                       onClick={() => setSelected(c.id)}
                       aria-pressed={c.id === active}
                       className={`flex w-full items-center gap-3 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors ${
-                        c.id === active ? "bg-rose-50 text-ink" : "text-graphite hover:bg-mist hover:text-ink"
+                        c.id === active ? "bg-tint text-ink" : "text-graphite hover:bg-mist hover:text-ink"
                       }`}
                     >
                       <span className="size-2.5 shrink-0 rounded-full" style={{ background: clusterColor(c.name, c.id) }} aria-hidden />
@@ -310,7 +335,7 @@ function ShelfPreview() {
         </div>
 
         <div className="lg:col-span-7 lg:col-start-6">
-          <div className="aspect-[4/3] w-full rounded-xl border border-rule p-2"
+          <div className="card-glow aspect-[4/3] w-full rounded-xl p-2"
                role="img"
                aria-label={activeCluster ? `Map of all products with ${activeCluster.name} highlighted` : "Map of all products"}>
             {map.isError ? (
@@ -323,8 +348,8 @@ function ShelfPreview() {
                   <XAxis type="number" dataKey="x" hide domain={["dataMin", "dataMax"]} />
                   <YAxis type="number" dataKey="y" hide domain={["dataMin", "dataMax"]} />
                   <ZAxis range={[14, 14]} />
-                  <Scatter data={outside} fill="#d6d6d6" isAnimationActive={false} />
-                  <Scatter data={inside} fill={clusterColor(activeCluster?.name, active)} stroke="#fff" strokeWidth={0.6}
+                  <Scatter data={outside} fill="var(--chart-muted)" isAnimationActive={false} />
+                  <Scatter data={inside} fill={clusterColor(activeCluster?.name, active)} stroke="var(--chart-stroke)" strokeWidth={0.6}
                            isAnimationActive={false} />
                 </ScatterChart>
               </ResponsiveContainer>
@@ -335,7 +360,7 @@ function ShelfPreview() {
               <p className="max-w-lg text-graphite">
                 <span className="text-ink">{activeCluster.name}.</span> {activeCluster.description}
               </p>
-              <Link to="/map" className="text-rose-700 underline decoration-rose-200 underline-offset-4 hover:decoration-rose-700">
+              <Link to="/map" className="text-accent-ink underline decoration-tint-edge underline-offset-4 hover:decoration-accent-ink">
                 Open the product map
               </Link>
             </div>
@@ -350,17 +375,19 @@ function ShelfPreview() {
 
 function Closing() {
   return (
-    <section className="container-page grid gap-8 py-16 md:grid-cols-12 md:py-20">
-      <h2 className="text-3xl md:col-span-6 md:text-4xl">Start with your skin, not with a brand.</h2>
+    <section className="container-page py-16 md:py-20">
+     <div className="grid gap-8 overflow-hidden rounded-3xl border border-tint-edge bg-[linear-gradient(120deg,#ffd6dc,#fff1e4_55%,#edbeca)] p-8 md:grid-cols-12 md:p-14 dark:bg-[linear-gradient(120deg,#3a1624,#1a0b11_55%,#4a1d2e)]">
+      <h2 className="text-3xl md:col-span-6 md:text-5xl">Start with your skin, <span className="text-gradient-rose">not with a brand.</span></h2>
       <div className="md:col-span-5 md:col-start-8">
         <p className="leading-relaxed text-graphite">
           Four questions: skin type, concerns, budget and ingredients you avoid. The answers stay in the
           link, so you can share your results.
         </p>
-        <Button asChild size="lg" className="mt-6 h-11 px-5 text-base">
+        <Button asChild size="lg" className="mt-6 h-11 rounded-full px-6 text-base shadow-[0_10px_30px_-12px_var(--glow)]">
           <Link to="/recommend">Find my match</Link>
         </Button>
       </div>
+     </div>
     </section>
   )
 }

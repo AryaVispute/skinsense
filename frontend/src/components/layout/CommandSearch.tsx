@@ -76,7 +76,7 @@ export function CommandSearch({ open, onOpenChange }: { open: boolean; onOpenCha
             ))}
             {products.data.total > 8 && (
               <CommandItem value="__all" onSelect={() => go(`/products?q=${encodeURIComponent(dq)}`)}>
-                <span className="text-rose-700">See all {products.data.total.toLocaleString()} results</span>
+                <span className="text-accent-ink">See all {products.data.total.toLocaleString()} results</span>
               </CommandItem>
             )}
           </CommandGroup>

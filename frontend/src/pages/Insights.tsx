@@ -8,8 +8,8 @@ import { ErrorState } from "@/components/common/States"
 import { Skeleton } from "@/components/ui/skeleton"
 import { int } from "@/lib/format"
 
-const AXIS = { fontSize: 12, fill: "#565656" }
-const LABEL = { fontSize: 13, fill: "#000" }
+const AXIS = { fontSize: 12, fill: "var(--chart-axis)" }
+const LABEL = { fontSize: 13, fill: "var(--chart-ink)" }
 
 export function Insights() {
   const insights = useInsights()
@@ -59,7 +59,7 @@ function InsightsBody({ ins }: { ins: InsightsData }) {
         <ol className="space-y-5 lg:col-span-8">
           {ins.findings.map((f, i) => (
             <li key={i} className="grid grid-cols-[2rem_1fr] gap-3 border-t border-rule pt-4">
-              <span className="num font-serif text-xl text-rose-600">{i + 1}</span>
+              <span className="num font-semibold tracking-tight text-xl text-accent-ink">{i + 1}</span>
               <p className="leading-relaxed text-ink">{f}</p>
             </li>
           ))}
@@ -77,8 +77,8 @@ function InsightsBody({ ins }: { ins: InsightsData }) {
               <BarChart data={groups} layout="vertical" margin={{ left: 8, right: 48 }} barCategoryGap={10}>
                 <XAxis type="number" hide domain={[0, "dataMax"]} />
                 <YAxis type="category" dataKey="group" width={150} tick={LABEL} axisLine={false} tickLine={false} tickFormatter={cap} />
-                <Tooltip cursor={{ fill: "#f6f6f6" }} content={<Tip render={(d: { group: string; importance_pct: number; r2_drop: number }) => `${cap(d.group)}: ${d.importance_pct}% (R² drops by ${d.r2_drop.toFixed(3)} without it)`} />} />
-                <Bar dataKey="importance_pct" fill="#cb7087" radius={4} minPointSize={2} isAnimationActive={false}>
+                <Tooltip cursor={{ fill: "var(--chart-cursor)" }} content={<Tip render={(d: { group: string; importance_pct: number; r2_drop: number }) => `${cap(d.group)}: ${d.importance_pct}% (R² drops by ${d.r2_drop.toFixed(3)} without it)`} />} />
+                <Bar dataKey="importance_pct" fill="var(--chart-rose)" radius={4} minPointSize={2} isAnimationActive={false}>
                   <LabelList dataKey="importance_pct" position="right" formatter={(v: unknown) => `${v}%`} style={LABEL} />
                 </Bar>
               </BarChart>
@@ -92,8 +92,8 @@ function InsightsBody({ ins }: { ins: InsightsData }) {
               <BarChart data={features} layout="vertical" margin={{ left: 8, right: 48 }} barCategoryGap={6}>
                 <XAxis type="number" hide domain={[0, "dataMax"]} />
                 <YAxis type="category" dataKey="label" width={190} tick={{ ...LABEL, fontSize: 12 }} axisLine={false} tickLine={false} />
-                <Tooltip cursor={{ fill: "#f6f6f6" }} content={<Tip render={(d: { label: string; importance_pct: number }) => `${d.label}: ${d.importance_pct}%`} />} />
-                <Bar dataKey="importance_pct" fill="#000" radius={4} isAnimationActive={false}>
+                <Tooltip cursor={{ fill: "var(--chart-cursor)" }} content={<Tip render={(d: { label: string; importance_pct: number }) => `${d.label}: ${d.importance_pct}%`} />} />
+                <Bar dataKey="importance_pct" fill="var(--chart-rose-strong)" radius={4} isAnimationActive={false}>
                   <LabelList dataKey="importance_pct" position="right" formatter={(v: unknown) => `${v}%`} style={{ ...LABEL, fontSize: 12 }} />
                 </Bar>
               </BarChart>
@@ -155,11 +155,11 @@ function InsightsBody({ ins }: { ins: InsightsData }) {
             <BarChart data={effects} layout="vertical" margin={{ left: 8, right: 56 }} barCategoryGap={6}>
               <XAxis type="number" tick={AXIS} axisLine={false} tickLine={false} domain={[-0.1, 0.2]} ticks={[-0.1, -0.05, 0, 0.05, 0.1, 0.15, 0.2]} tickFormatter={(v: number) => (v > 0 ? `+${v}` : `${v}`)} />
               <YAxis type="category" dataKey="label" width={140} tick={LABEL} axisLine={false} tickLine={false} />
-              <ReferenceLine x={0} stroke="#8a8a8a" />
-              <Tooltip cursor={{ fill: "#f6f6f6" }} content={<Tip render={(d: { label: string; effect: number }) => `${d.label}: ${d.effect > 0 ? "+" : ""}${d.effect.toFixed(3)} stars`} />} />
+              <ReferenceLine x={0} stroke="var(--chart-axis)" />
+              <Tooltip cursor={{ fill: "var(--chart-cursor)" }} content={<Tip render={(d: { label: string; effect: number }) => `${d.label}: ${d.effect > 0 ? "+" : ""}${d.effect.toFixed(3)} stars`} />} />
               <Bar dataKey="effect" radius={4} isAnimationActive={false}>
                 {effects.map((e) => (
-                  <Cell key={e.label} fill={e.effect >= 0 ? "#cb7087" : "#565656"} />
+                  <Cell key={e.label} fill={e.effect >= 0 ? "var(--chart-rose)" : "var(--chart-neg)"} />
                 ))}
                 <LabelList dataKey="effect" position="right" formatter={(v: unknown) => (typeof v === "number" ? `${v > 0 ? "+" : ""}${v.toFixed(2)}` : "")} style={{ ...LABEL, fontSize: 12 }} />
               </Bar>
@@ -175,7 +175,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 function ChartCard({ id, title, note, children }: { id: string; title: string; note: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="rounded-xl border border-rule p-5 md:p-6">
+    <section aria-labelledby={id} className="card-glow rounded-xl p-5 md:p-6">
       <h2 id={id} className="text-2xl">{title}</h2>
       <p className="mt-2 text-sm text-graphite">{note}</p>
       <div className="mt-6">{children}</div>
@@ -186,5 +186,5 @@ function ChartCard({ id, title, note, children }: { id: string; title: string; n
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function Tip({ active, payload, render }: { active?: boolean; payload?: { payload: any }[]; render: (d: any) => string }) {
   if (!active || !payload?.[0]) return null
-  return <div className="rounded-md border border-rule bg-white px-3 py-2 text-xs text-ink shadow-sm">{render(payload[0].payload)}</div>
+  return <div className="rounded-md border border-rule bg-card px-3 py-2 text-xs text-ink shadow-sm">{render(payload[0].payload)}</div>
 }

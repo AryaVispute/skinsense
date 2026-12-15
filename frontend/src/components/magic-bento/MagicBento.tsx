@@ -46,11 +46,11 @@ interface Props {
 }
 
 const LIGHT: Record<string, string | number> = {
-  "--mb-surface": "#ffffff",
-  "--mb-edge": "#e4e4e4",
+  "--mb-surface": "var(--card)",
+  "--mb-edge": "var(--border)",
   "--mb-shadow": "none",
-  "--mb-ink": "#000000",
-  "--mb-focus": "#a8576d",
+  "--mb-ink": "var(--foreground)",
+  "--mb-focus": "var(--ring)",
   "--mb-glow-alpha": 0.9,
   "--mb-spot-alpha": 0.09,
 }

@@ -72,14 +72,18 @@ export function Recommend() {
   const reduce = useReducedMotion()
 
   const set = (changes: Partial<Answers>, step?: number) => {
-    const a = { ...answers, ...changes }
+    // Read the live URL, not this render's answers: router navigations commit in a
+    // transition, so a quick second change (e.g. slider keys right after picking a
+    // category) would otherwise start from stale answers and drop the first change.
+    const live = new URLSearchParams(window.location.search)
+    const a = { ...readAnswers(live), ...changes }
     const next = new URLSearchParams()
     if (a.skin) next.set("skin", a.skin)
     if (a.concerns.length) next.set("concerns", a.concerns.join(","))
     if (a.category) next.set("category", a.category)
     if (a.max) next.set("max", String(a.max))
     if (a.avoid.length) next.set("avoid", a.avoid.join(","))
-    const s = step ?? stepIdx
+    const s = step ?? Number(live.get("step") ?? 0)
     if (s) next.set("step", String(s))
     setParams(next, { replace: step === undefined })
   }
@@ -108,7 +112,7 @@ export function Recommend() {
               >
                 <span
                   className={`num grid size-6 place-items-center rounded-full border text-xs ${
-                    i === stepIdx ? "border-ink bg-ink text-white" : i < stepIdx ? "border-rose-300 bg-rose-50 text-rose-800" : "border-rule"
+                    i === stepIdx ? "border-primary bg-primary text-primary-foreground" : i < stepIdx ? "border-tint-edge bg-tint text-ink" : "border-rule"
                   }`}
                 >
                   {i < stepIdx ? <Check className="size-3.5" strokeWidth={2} aria-hidden /> : i + 1}
@@ -177,11 +181,11 @@ function SkinStep({ answers, set, next }: StepProps) {
               aria-checked={on}
               onClick={() => set({ skin: p.key })}
               className={`flex flex-col items-start rounded-xl border p-4 text-left transition-colors ${
-                on ? "border-ink bg-rose-50" : "border-rule hover:border-stone"
+                on ? "border-rose-400 bg-tint shadow-[0_0_0_1px_var(--color-rose-400)]" : "border-rule bg-card hover:border-tint-edge"
               }`}
             >
               <Avatar avatar={p.avatar} size={64} shape="circle" colors={AVATAR_COLORS} motion="hover" title={`${p.label} skin persona`} />
-              <span className="mt-4 font-serif text-2xl">{p.label}</span>
+              <span className="mt-4 font-semibold tracking-tight text-2xl">{p.label}</span>
               <span className="mt-1 text-sm text-graphite">{p.blurb}</span>
             </button>
           )
@@ -217,10 +221,10 @@ function ConcernStep({ answers, set, back, next }: StepProps) {
                 aria-pressed={on}
                 onClick={() => toggle(c.key as ConcernKey)}
                 className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-colors ${
-                  on ? "border-ink bg-rose-50" : "border-rule hover:border-stone"
+                  on ? "border-rose-400 bg-tint shadow-[0_0_0_1px_var(--color-rose-400)]" : "border-rule bg-card hover:border-tint-edge"
                 }`}
               >
-                <span className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded border ${on ? "border-ink bg-ink text-white" : "border-stone"}`} aria-hidden>
+                <span className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded border ${on ? "border-primary bg-primary text-primary-foreground" : "border-stone"}`} aria-hidden>
                   {on && <Check className="size-3.5" strokeWidth={2.5} />}
                 </span>
                 <span>
@@ -253,7 +257,7 @@ function BudgetStep({ answers, set, back, next }: StepProps) {
                 type="button"
                 aria-pressed={on}
                 onClick={() => set({ category: c.name })}
-                className={`rounded-full border px-4 py-2 text-sm transition-colors ${on ? "border-ink bg-ink text-white" : "border-rule hover:border-stone"}`}
+                className={`rounded-full border px-4 py-2 text-sm transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "border-rule hover:border-stone"}`}
               >
                 {c.name ?? "Anything"}
               </button>
@@ -264,7 +268,7 @@ function BudgetStep({ answers, set, back, next }: StepProps) {
       <fieldset className="mt-10 max-w-xl">
         <legend className="flex w-full items-baseline justify-between font-medium text-ink">
           Budget per product
-          <span className="num font-serif text-3xl font-normal">{price >= PRICE_MAX ? "No limit" : `up to ${usd(price)}`}</span>
+          <span className="num font-semibold tracking-tight text-3xl">{price >= PRICE_MAX ? "No limit" : `up to ${usd(price)}`}</span>
         </legend>
         <Slider
           className="mt-5"
@@ -313,7 +317,7 @@ function AvoidStep({ answers, set, back, next }: StepProps) {
               type="button"
               aria-pressed={on}
               onClick={() => toggle(g.key)}
-              className={`rounded-xl border p-4 text-left transition-colors ${on ? "border-ink bg-rose-50" : "border-rule hover:border-stone"}`}
+              className={`rounded-xl border p-4 text-left transition-colors ${on ? "border-rose-400 bg-tint shadow-[0_0_0_1px_var(--color-rose-400)]" : "border-rule bg-card hover:border-tint-edge"}`}
             >
               <span className="block capitalize text-ink">{g.label}</span>
               <span className="mt-1 block text-xs leading-relaxed text-graphite">{g.description}</span>
@@ -450,12 +454,12 @@ function Results({ answers, edit }: { answers: Answers; edit: (step: number) => 
                         <ul className="mt-2 space-y-1.5 text-sm text-graphite">
                           {r.reasons.map((reason) => (
                             <li key={reason} className="flex gap-2">
-                              <Check className="mt-0.5 size-3.5 shrink-0 text-rose-600" strokeWidth={2} aria-hidden />
+                              <Check className="mt-0.5 size-3.5 shrink-0 text-accent-ink" strokeWidth={2} aria-hidden />
                               <span>{reason}</span>
                             </li>
                           ))}
                           {r.warnings.map((w) => (
-                            <li key={w} className="flex gap-2 text-amber-900">
+                            <li key={w} className="flex gap-2 text-warn-ink">
                               <AlertTriangle className="mt-0.5 size-3.5 shrink-0" strokeWidth={1.5} aria-hidden />
                               <span>{w}</span>
                             </li>

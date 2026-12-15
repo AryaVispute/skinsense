@@ -41,7 +41,8 @@ export function Explore() {
   const page = Math.max(1, Number(params.get("page") ?? 1))
 
   const update = (changes: Record<string, string | string[] | null>, keepPage = false) => {
-    const next = new URLSearchParams(params)
+    // start from the live URL (see Recommend: navigations commit in a transition)
+    const next = new URLSearchParams(window.location.search)
     for (const [k, v] of Object.entries(changes)) {
       next.delete(k)
       if (Array.isArray(v)) v.forEach((x) => next.append(k, x))
@@ -146,7 +147,7 @@ export function Explore() {
               <select
                 value={sortKey}
                 onChange={(e) => update({ sort: e.target.value === "popularity" ? null : e.target.value })}
-                className="h-10 rounded-md border border-input bg-white px-3 text-sm text-ink"
+                className="h-10 rounded-md border border-input bg-card px-3 text-sm text-ink"
               >
                 {SORTS.map((s) => (
                   <option key={s.value} value={s.value}>
@@ -164,7 +165,7 @@ export function Explore() {
               </SheetTrigger>
               <SheetContent side="left" className="w-[min(22rem,90vw)] overflow-y-auto">
                 <SheetHeader>
-                  <SheetTitle className="font-serif text-2xl font-normal">Filters</SheetTitle>
+                  <SheetTitle className="font-semibold tracking-tight text-2xl">Filters</SheetTitle>
                 </SheetHeader>
                 <div className="px-4 pb-8">{filters}</div>
               </SheetContent>
@@ -188,7 +189,7 @@ export function Explore() {
               </button>
             ))}
             {activeFilters.length > 1 && (
-              <button type="button" onClick={() => setParams({})} className="text-xs text-rose-700 underline underline-offset-4">
+              <button type="button" onClick={() => setParams({})} className="text-xs text-accent-ink underline underline-offset-4">
                 Clear all
               </button>
             )}
@@ -270,7 +271,7 @@ function Filters(props: {
           aria-label="Category"
           value={category}
           onChange={(e) => update({ category: e.target.value || null })}
-          className="mt-3 h-9 w-full rounded-md border border-input bg-white px-2 text-sm"
+          className="mt-3 h-9 w-full rounded-md border border-input bg-card px-2 text-sm"
         >
           <option value="">All categories</option>
           {m.categories
@@ -296,7 +297,7 @@ function Filters(props: {
           aria-label="Brand"
           value={brand}
           onChange={(e) => update({ brand: e.target.value || null })}
-          className="mt-3 h-9 w-full rounded-md border border-input bg-white px-2 text-sm"
+          className="mt-3 h-9 w-full rounded-md border border-input bg-card px-2 text-sm"
         >
           <option value="">All brands</option>
           {m.brands.map((b) => (
@@ -361,7 +362,7 @@ function Filters(props: {
                 aria-pressed={on}
                 onClick={() => update({ cluster: on ? null : String(c.id) })}
                 className={`flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors ${
-                  on ? "bg-rose-50 text-ink" : "text-graphite hover:bg-mist hover:text-ink"
+                  on ? "bg-tint text-ink" : "text-graphite hover:bg-mist hover:text-ink"
                 }`}
               >
                 <span className="size-2.5 rounded-full" style={{ background: clusterColor(c.name, c.id) }} aria-hidden />

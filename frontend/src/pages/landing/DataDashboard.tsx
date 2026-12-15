@@ -95,7 +95,7 @@ export function DataDashboard() {
         <div className="grid h-full gap-6 md:grid-cols-2 md:items-end">
           <div>
             <CardLabel>Predicting average stars</CardLabel>
-            <p className="mt-3 font-serif text-4xl leading-none text-ink">
+            <p className="mt-3 font-semibold tracking-tight text-4xl leading-none text-ink [&_.num]:text-accent-ink">
               {gain != null ? (
                 <>
                   <span className="num">{gain}%</span> smaller error
@@ -110,7 +110,7 @@ export function DataDashboard() {
           </div>
           <dl className="space-y-3 text-sm">
             {base && <ErrorBar name="Guess the average" mae={base.mae} max={base.mae} tone="bg-stone" />}
-            {gb && <ErrorBar name="Gradient boosting" mae={gb.mae} max={base?.mae ?? gb.mae} tone="bg-ink" />}
+            {gb && <ErrorBar name="Gradient boosting" mae={gb.mae} max={base?.mae ?? gb.mae} tone="bg-rose-500" />}
           </dl>
         </div>
       ),
@@ -132,7 +132,7 @@ function stat(id: string, to: string, label: string, value: string, note: string
     content: (
       <>
         <CardLabel>{label}</CardLabel>
-        <p className="num mt-auto font-serif text-5xl leading-none text-ink">{value}</p>
+        <p className="num mt-auto font-semibold tracking-tight text-5xl leading-none text-ink">{value}</p>
         <p className="mt-2 text-sm text-graphite">{note}</p>
       </>
     ),

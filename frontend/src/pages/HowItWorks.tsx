@@ -21,8 +21,8 @@ function Note({ n, children }: { n: string; children: ReactNode }) {
     <HangingFootnote
       note={children}
       width={280}
-      markerStyle={{ color: "#8c4258", fontWeight: 500 }}
-      cardStyle={{ background: "#000", color: "#fff", fontFamily: "var(--font-sans)" }}
+      markerStyle={{ color: "var(--accent-ink)", fontWeight: 500 }}
+      cardStyle={{ background: "var(--foreground)", color: "var(--background)", fontFamily: "var(--font-sans)" }}
     >
       {n}
     </HangingFootnote>
@@ -143,8 +143,8 @@ export function HowItWorks() {
                 ["30%", "Skin-type sentiment", "Sentiment from reviewers with your skin type, trusted more as their number grows: n / (n + 20)."],
                 ["20%", "Rating", "Average stars, pulled toward the catalogue average for products with few reviews (a 50-review prior)."],
               ].map(([w, t, d]) => (
-                <div key={t} className="bg-white p-5">
-                  <p className="num font-serif text-4xl text-rose-600">{w}</p>
+                <div key={t} className="bg-card p-5">
+                  <p className="num font-semibold tracking-tight text-4xl text-accent-ink">{w}</p>
                   <p className="mt-2 font-medium text-ink">{t}</p>
                   <p className="mt-1 text-sm text-graphite">{d}</p>
                 </div>
@@ -227,7 +227,7 @@ function Results({ rows }: { rows: [string, string, string][] }) {
         {rows.map(([label, value, note]) => (
           <tr key={label} className="border-b border-rule align-baseline first:border-t">
             <th scope="row" className="py-3 pr-4 text-left font-normal text-ink">{label}</th>
-            <td className="num py-3 pr-4 text-right font-serif text-xl whitespace-nowrap text-ink">{value}</td>
+            <td className="num py-3 pr-4 text-right font-semibold tracking-tight text-xl whitespace-nowrap text-ink">{value}</td>
             <td className="hidden py-3 text-right text-graphite sm:table-cell">{note}</td>
           </tr>
         ))}
@@ -244,7 +244,7 @@ function Pipeline() {
     ["Gradient boosting", "What drives ratings"],
   ]
   return (
-    <figure aria-label="Pipeline diagram" className="rounded-xl border border-rule p-5 md:p-6">
+    <figure aria-label="Pipeline diagram" className="card-glow rounded-xl p-5 md:p-6">
       <figcaption className="text-sm text-graphite">From raw data to this page</figcaption>
       <div className="mt-5 grid items-center gap-3 md:grid-cols-[1fr_auto_2fr_auto_1fr]">
         <Box title="Kaggle CSVs" note="8.5k products, 1.1M reviews" />
@@ -263,7 +263,7 @@ function Pipeline() {
 
 function Box({ title, note, accent }: { title: string; note: string; accent?: boolean }) {
   return (
-    <div className={`rounded-lg border p-3 ${accent ? "border-rose-200 bg-rose-50" : "border-rule"}`}>
+    <div className={`rounded-lg border p-3 ${accent ? "border-tint-edge bg-tint" : "border-rule"}`}>
       <p className="text-sm font-medium text-ink">{title}</p>
       <p className="mt-0.5 text-xs text-graphite">{note}</p>
     </div>
@@ -283,7 +283,7 @@ function PositionDiagram() {
   const w = (p: number) => (p <= 10 ? 1 : 10 / p)
   const max = 2.5
   return (
-    <figure className="rounded-xl border border-rule p-5">
+    <figure className="card-glow rounded-xl p-5">
       <figcaption className="text-sm text-graphite">Weight by position in the list</figcaption>
       <div className="mt-4 flex h-32 items-end gap-[3px]" role="img" aria-label="Ordinary ingredients weigh 1 for positions 1 to 10, then fall to 10 divided by position. Key actives weigh 2.5 at any position.">
         {positions.map((p) => (
@@ -307,7 +307,7 @@ function PositionDiagram() {
 
 function WeightsBar() {
   const blocks = [
-    ["Ingredients", 60, "bg-ink"],
+    ["Ingredients", 60, "bg-rose-700"],
     ["Highlights", 25, "bg-rose-500"],
     ["Price", 10, "bg-rose-300"],
     ["Quality", 5, "bg-stone"],
@@ -316,7 +316,7 @@ function WeightsBar() {
     <figure>
       <div className="flex h-8 overflow-hidden rounded-md" role="img" aria-label="Feature weights: ingredients 60%, highlights 25%, price 10%, quality 5%">
         {blocks.map(([, pctv, cls]) => (
-          <div key={pctv + cls} className={`${cls} border-r-2 border-white last:border-r-0`} style={{ width: `${pctv}%` }} />
+          <div key={pctv + cls} className={`${cls} border-r-2 border-background last:border-r-0`} style={{ width: `${pctv}%` }} />
         ))}
       </div>
       <figcaption className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">

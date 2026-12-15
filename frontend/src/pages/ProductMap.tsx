@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { clusterColor } from "@/lib/clusters"
 import { usd } from "@/lib/format"
 
-const MUTED = "#dcdcdc"
+const MUTED = "var(--chart-muted)"
 
 export function ProductMap() {
   const map = useClusterMap()
@@ -70,7 +70,7 @@ export function ProductMap() {
       <div className="container-page grid gap-8 py-10 lg:grid-cols-12">
         <div className="lg:col-span-8">
           <div
-            className="relative aspect-square w-full rounded-xl border border-rule p-2 sm:aspect-[4/3]"
+            className="card-glow relative aspect-square w-full rounded-xl p-2 sm:aspect-[4/3]"
             role="img"
             aria-label={`Scatter map of ${map.data?.length ?? ""} products coloured by product group${sel ? `, ${sel.name} highlighted` : ""}. Use the group list to filter, or browse groups as lists in Explore.`}
           >
@@ -91,7 +91,7 @@ export function ProductMap() {
                       const p = payload?.[0]?.payload as MapPoint | undefined
                       if (!active || !p) return null
                       return (
-                        <div className="max-w-64 rounded-md border border-rule bg-white px-3 py-2 text-xs shadow-sm">
+                        <div className="max-w-64 rounded-md border border-rule bg-card px-3 py-2 text-xs shadow-sm">
                           <p className="text-graphite">{p.brand}</p>
                           <p className="font-medium text-ink">{p.name}</p>
                           <p className="mt-1 flex items-center gap-1.5 text-graphite">
@@ -111,7 +111,7 @@ export function ProductMap() {
                         data={pts}
                         fill={dim ? MUTED : clusterColor(pts[0]?.cluster_name, id)}
                         fillOpacity={dim ? 0.7 : 0.9}
-                        stroke="#fff"
+                        stroke="var(--chart-stroke)"
                         strokeWidth={0.5}
                         isAnimationActive={false}
                         cursor="pointer"
@@ -127,7 +127,7 @@ export function ProductMap() {
                     <Scatter
                       data={byCluster.get(selected)}
                       fill={clusterColor(sel?.name, selected)}
-                      stroke="#fff"
+                      stroke="var(--chart-stroke)"
                       strokeWidth={0.5}
                       isAnimationActive={false}
                       cursor="pointer"
@@ -138,7 +138,7 @@ export function ProductMap() {
                     />
                   )}
                   {focusPoint && (
-                    <Scatter data={[focusPoint]} fill="#000" stroke="#fff" strokeWidth={2} isAnimationActive={false} shape="diamond" />
+                    <Scatter data={[focusPoint]} fill="var(--chart-ink)" stroke="var(--chart-stroke)" strokeWidth={2} isAnimationActive={false} shape="diamond" />
                   )}
                 </ScatterChart>
               </ResponsiveContainer>
@@ -150,7 +150,7 @@ export function ProductMap() {
                   .map((l) => (
                     <span
                       key={l.id}
-                      className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-rule bg-white/90 px-2 py-0.5 text-[11px] whitespace-nowrap text-ink shadow-sm"
+                      className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-rule bg-background/85 px-2 py-0.5 text-[11px] whitespace-nowrap text-ink shadow-sm"
                       style={{ left: `${l.left}%`, top: `${l.top}%` }}
                     >
                       {l.name}
@@ -177,7 +177,7 @@ export function ProductMap() {
           <div className="flex items-baseline justify-between">
             <h2 className="text-2xl">Groups</h2>
             {selected != null && (
-              <button type="button" onClick={() => select(null)} className="text-sm text-rose-700 underline underline-offset-4">
+              <button type="button" onClick={() => select(null)} className="text-sm text-accent-ink underline underline-offset-4">
                 Show all
               </button>
             )}
@@ -194,7 +194,7 @@ export function ProductMap() {
                       aria-pressed={c.id === selected}
                       onClick={() => select(c.id)}
                       className={`w-full rounded-lg px-3 py-2.5 text-left transition-colors ${
-                        c.id === selected ? "bg-rose-50" : "hover:bg-mist"
+                        c.id === selected ? "bg-tint" : "hover:bg-mist"
                       }`}
                     >
                       <span className="flex items-center gap-2.5">
@@ -214,7 +214,7 @@ export function ProductMap() {
                       )}
                     </button>
                     {c.id === selected && (
-                      <Link to={`/products?cluster=${c.id}`} className="mt-1 mb-2 block pl-8.5 text-sm text-rose-700 underline decoration-rose-200 underline-offset-4">
+                      <Link to={`/products?cluster=${c.id}`} className="mt-1 mb-2 block pl-8.5 text-sm text-accent-ink underline decoration-tint-edge underline-offset-4">
                         Browse these {c.size} products
                       </Link>
                     )}

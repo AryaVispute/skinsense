@@ -63,9 +63,9 @@ export function SaveButton({ id, name, className = "" }: { id: string; name: str
       }}
       aria-pressed={saved}
       aria-label={saved ? `Remove ${name} from saved` : `Save ${name}`}
-      className={`relative z-10 grid size-9 shrink-0 place-items-center rounded-full text-graphite transition-colors hover:bg-rose-50 hover:text-rose-700 ${className}`}
+      className={`relative z-10 grid size-9 shrink-0 place-items-center rounded-full text-graphite transition-colors hover:bg-tint hover:text-accent-ink ${className}`}
     >
-      <Heart className={`size-[18px] ${saved ? "fill-rose-500 text-rose-600" : ""}`} strokeWidth={1.5} />
+      <Heart className={`size-[18px] ${saved ? "fill-rose-500 text-accent-ink" : ""}`} strokeWidth={1.5} />
     </button>
   )
 }
@@ -115,7 +115,7 @@ export function Rating({ rating, count }: { rating?: number | null; count: numbe
   return (
     <span className="num text-sm text-ink">
       {rating.toFixed(1)}
-      <span className="text-rose-600" aria-hidden>
+      <span className="text-accent-ink" aria-hidden>
         {" "}★
       </span>
       <span className="sr-only"> out of 5</span>
@@ -126,7 +126,7 @@ export function Rating({ rating, count }: { rating?: number | null; count: numbe
 
 export function ProductCard({ p, children, footer }: { p: CardProduct; children?: ReactNode; footer?: ReactNode }) {
   return (
-    <article className="group relative flex h-full flex-col rounded-xl border border-rule bg-white p-5 transition-colors hover:border-stone">
+    <article className="group relative flex h-full flex-col card-glow rounded-xl p-5">
       <div className="flex items-start justify-between gap-3">
         <span className="inline-flex items-center gap-1.5 text-xs text-graphite">
           <CategoryIcon category={p.secondary_category} className="size-3.5" />
@@ -146,7 +146,7 @@ export function ProductCard({ p, children, footer }: { p: CardProduct; children?
       {children && <div className="relative mt-3">{children}</div>}
       <div className="mt-auto pt-5">
         <div className="flex items-baseline justify-between gap-3">
-          <span className="num font-serif text-2xl text-ink">{usd(p.price_usd)}</span>
+          <span className="num font-semibold tracking-tight text-2xl text-ink">{usd(p.price_usd)}</span>
           <Rating rating={p.rating} count={p.review_count} />
         </div>
         <div className="mt-3">
@@ -177,9 +177,9 @@ export function ProductCardSkeleton() {
 export function Chip({ children, tone = "plain" }: { children: ReactNode; tone?: "plain" | "rose" | "warn" }) {
   const cls =
     tone === "rose"
-      ? "border-rose-200 bg-rose-50 text-rose-900"
+      ? "border-tint-edge bg-tint text-ink"
       : tone === "warn"
-        ? "border-amber-300 bg-amber-50 text-amber-900"
+        ? "border-warn-edge bg-warn-bg text-warn-ink"
         : "border-rule text-ink"
   return <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs ${cls}`}>{children}</span>
 }

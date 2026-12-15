@@ -50,7 +50,7 @@ export function PageHeader({
   aside?: ReactNode
 }) {
   return (
-    <header className="border-b border-rule">
+    <header className="rose-wash border-b border-rule">
       <div className="container-page py-10 md:py-14">
         {crumbs && <Crumbs items={crumbs} />}
         <div className="mt-5 grid gap-6 md:grid-cols-12 md:items-end">
