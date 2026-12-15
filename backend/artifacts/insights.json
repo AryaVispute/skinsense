@@ -1,0 +1,173 @@
+{
+  "target": "avg_rating",
+  "min_reviews": 20,
+  "n_products": 1631,
+  "target_mean": 4.273,
+  "target_std": 0.372,
+  "cv": "5-fold GroupKFold by product variant",
+  "metrics": {
+    "baseline (mean)": {
+      "mae": 0.2846,
+      "mae_std": 0.0131,
+      "r2": -0.0058,
+      "r2_std": 0.0077
+    },
+    "ridge": {
+      "mae": 0.2594,
+      "mae_std": 0.0108,
+      "r2": 0.171,
+      "r2_std": 0.0265
+    },
+    "gradient boosting": {
+      "mae": 0.2474,
+      "mae_std": 0.0071,
+      "r2": 0.2054,
+      "r2_std": 0.0753
+    }
+  },
+  "metrics_product_facts_only": {
+    "baseline (mean)": {
+      "mae": 0.2846,
+      "mae_std": 0.0131,
+      "r2": -0.0058,
+      "r2_std": 0.0077
+    },
+    "ridge": {
+      "mae": 0.2635,
+      "mae_std": 0.0111,
+      "r2": 0.1389,
+      "r2_std": 0.0215
+    },
+    "gradient boosting": {
+      "mae": 0.263,
+      "mae_std": 0.0115,
+      "r2": 0.1161,
+      "r2_std": 0.0255
+    }
+  },
+  "review_derived_features": [
+    "log_review_count",
+    "avg_helpfulness"
+  ],
+  "top_features": [
+    {
+      "feature": "log_review_count",
+      "label": "Number of reviews",
+      "importance_pct": 30.4,
+      "r2_drop": 0.1371
+    },
+    {
+      "feature": "avg_helpfulness",
+      "label": "Review helpfulness",
+      "importance_pct": 15.6,
+      "r2_drop": 0.0704
+    },
+    {
+      "feature": "log_brand_size",
+      "label": "Brand size (products)",
+      "importance_pct": 13.0,
+      "r2_drop": 0.0588
+    },
+    {
+      "feature": "secondary_category",
+      "label": "Category",
+      "importance_pct": 11.6,
+      "r2_drop": 0.0523
+    },
+    {
+      "feature": "log_price",
+      "label": "Price",
+      "importance_pct": 6.5,
+      "r2_drop": 0.0292
+    },
+    {
+      "feature": "loves_per_dollar",
+      "label": "Loves per dollar (value)",
+      "importance_pct": 6.0,
+      "r2_drop": 0.0269
+    },
+    {
+      "feature": "log_loves",
+      "label": "Loves (favorites)",
+      "importance_pct": 5.0,
+      "r2_drop": 0.0225
+    },
+    {
+      "feature": "brightening",
+      "label": "Highlight: Brightening",
+      "importance_pct": 2.8,
+      "r2_drop": 0.0126
+    },
+    {
+      "feature": "for_dryness",
+      "label": "Highlight: For dryness",
+      "importance_pct": 2.2,
+      "r2_drop": 0.01
+    },
+    {
+      "feature": "log_price_per_ml",
+      "label": "Price per mL",
+      "importance_pct": 1.7,
+      "r2_drop": 0.0077
+    }
+  ],
+  "group_importance": [
+    {
+      "group": "popularity & value",
+      "importance_pct": 55.0,
+      "r2_drop": 0.2448
+    },
+    {
+      "group": "brand",
+      "importance_pct": 14.8,
+      "r2_drop": 0.066
+    },
+    {
+      "group": "highlights",
+      "importance_pct": 12.2,
+      "r2_drop": 0.0543
+    },
+    {
+      "group": "category",
+      "importance_pct": 11.2,
+      "r2_drop": 0.0498
+    },
+    {
+      "group": "price",
+      "importance_pct": 6.9,
+      "r2_drop": 0.0305
+    },
+    {
+      "group": "product type (cluster)",
+      "importance_pct": 0.0,
+      "r2_drop": -0.0032
+    },
+    {
+      "group": "ingredients",
+      "importance_pct": 0.0,
+      "r2_drop": -0.0038
+    }
+  ],
+  "highlight_effects": {
+    "for_pores": 0.153,
+    "brightening": 0.146,
+    "for_redness": 0.124,
+    "anti_aging": 0.113,
+    "for_dryness": 0.091,
+    "for_acne": 0.087,
+    "hydrating": 0.072,
+    "fragrance_free": 0.052,
+    "for_oiliness": 0.042,
+    "clean": 0.032,
+    "vegan": -0.008,
+    "cruelty_free": -0.02,
+    "spf": -0.066
+  },
+  "findings": [
+    "Ratings are hard to predict: the gradient boosting model explains 21% of the differences between products (typical error 0.25 stars, vs 0.28 when always guessing the average). Most of what makes a product well loved isn't visible on the listing.",
+    "The strongest signals are popularity & value (55% of importance) and brand (15%); mostly because products with few reviews rate lower (4.16★ for the least-reviewed quarter vs 4.31★ for the rest). Using only label and listing facts (no review-based features) the best model explains 14%.",
+    "Pricier products rate higher: the most expensive quarter averages 4.33★ vs 4.16★ for the cheapest.",
+    "Products from brands with few skincare products rate higher (4.35★) than those from the biggest brands (4.22★).",
+    "Treatments rate highest (4.34★) and Self Tanners lowest (3.93★). Products tagged \"For pores\" average +0.15★ vs untagged ones, \"SPF\" -0.07★."
+  ]
+}

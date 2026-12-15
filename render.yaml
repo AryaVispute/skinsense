@@ -1,0 +1,27 @@
+# Render Blueprint: the SkinSense API as a free Docker web service.
+# Render dashboard -> New -> Blueprint -> pick this repo. It builds backend/Dockerfile
+# with the repo root as context and sets $PORT itself.
+services:
+  - type: web
+    name: skinsense-api
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: main
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    # Only redeploy when something the API image uses changes.
+    buildFilter:
+      paths:
+        - backend/**
+        - ml/__init__.py
+        - ml/clean.py
+        - ml/similarity.py
+        - ml/clustering.py
+        - render.yaml
+    envVars:
+      # The deployed frontend's URL, for CORS (comma-separate several). No trailing slash.
+      - key: FRONTEND_URL
+        value: https://your-frontend.vercel.app

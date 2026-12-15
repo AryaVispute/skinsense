@@ -1,0 +1,811 @@
+{
+  "k": 10,
+  "map_method": "tsne",
+  "n_products": 1910,
+  "features": {
+    "svd_components": 50,
+    "svd_explained_variance": 0.3308,
+    "block_weights": {
+      "ingredients": 0.6,
+      "highlights": 0.25,
+      "price": 0.1,
+      "quality": 0.05
+    },
+    "highlight_flags": [
+      "fragrance_free",
+      "vegan",
+      "clean",
+      "cruelty_free",
+      "hydrating",
+      "for_dryness",
+      "for_oiliness",
+      "for_acne",
+      "for_pores",
+      "anti_aging",
+      "brightening",
+      "for_redness",
+      "spf"
+    ]
+  },
+  "silhouette": 0.0714,
+  "map_neighbor_agreement": 0.6441,
+  "clusters": [
+    {
+      "id": 0,
+      "size": 121,
+      "top_ingredients": [
+        {
+          "ingredient": "titanium dioxide",
+          "share": 1.0,
+          "lift": 9.95
+        },
+        {
+          "ingredient": "mica",
+          "share": 0.488,
+          "lift": 5.78
+        },
+        {
+          "ingredient": "iron oxides",
+          "share": 0.388,
+          "lift": 6.03
+        },
+        {
+          "ingredient": "tin oxide",
+          "share": 0.289,
+          "lift": 7.37
+        },
+        {
+          "ingredient": "silica",
+          "share": 0.364,
+          "lift": 2.52
+        },
+        {
+          "ingredient": "phenoxyethanol",
+          "share": 0.752,
+          "lift": 1.39
+        },
+        {
+          "ingredient": "dimethicone",
+          "share": 0.438,
+          "lift": 1.74
+        },
+        {
+          "ingredient": "butylene glycol",
+          "share": 0.62,
+          "lift": 1.31
+        }
+      ],
+      "top_categories": {
+        "Eye Care": 0.223,
+        "Moisturizers": 0.198,
+        "Treatments": 0.174
+      },
+      "top_subcategories": {
+        "Eye Creams & Treatments": 0.226,
+        "Moisturizers": 0.165,
+        "Face Serums": 0.165
+      },
+      "median_price": 49.0,
+      "median_price_per_ml": 1.43,
+      "avg_sentiment": 0.481,
+      "avg_rating": 4.14,
+      "common_highlights": {
+        "Clean at Sephora": 0.38,
+        "Cruelty-free": 0.322,
+        "Anti-aging": 0.322,
+        "Hydrating": 0.289,
+        "For dryness": 0.281,
+        "Brightening": 0.273
+      },
+      "pct_no_highlights": 0.248,
+      "distinctive_highlights": {},
+      "example_products": [
+        "LANEIGE — Lip Sleeping Mask Intense Hydration with Vitamin C",
+        "KORRES — Greek Yoghurt Foaming Cream Cleanser",
+        "Tatcha — The Water Cream Oil-Free Pore Minimizing Moisturizer",
+        "Tatcha — The Dewy Skin Cream Plumping & Hydrating Moisturizer"
+      ],
+      "name": "Tinted & Illuminating",
+      "description": "Formulas with titanium dioxide, mica and iron oxides: tinted, color-correcting or glow-giving."
+    },
+    {
+      "id": 1,
+      "size": 180,
+      "top_ingredients": [
+        {
+          "ingredient": "lactic acid",
+          "share": 0.878,
+          "lift": 6.93
+        },
+        {
+          "ingredient": "glycolic acid",
+          "share": 0.494,
+          "lift": 6.84
+        },
+        {
+          "ingredient": "citrus limon fruit extract",
+          "share": 0.161,
+          "lift": 4.33
+        },
+        {
+          "ingredient": "sodium pca",
+          "share": 0.233,
+          "lift": 2.44
+        },
+        {
+          "ingredient": "sodium hydroxide",
+          "share": 0.456,
+          "lift": 1.56
+        },
+        {
+          "ingredient": "potassium sorbate",
+          "share": 0.45,
+          "lift": 1.56
+        },
+        {
+          "ingredient": "sodium benzoate",
+          "share": 0.444,
+          "lift": 1.49
+        },
+        {
+          "ingredient": "leuconostoc/radish root ferment filtrate",
+          "share": 0.2,
+          "lift": 2.17
+        }
+      ],
+      "top_categories": {
+        "Treatments": 0.367,
+        "Moisturizers": 0.256,
+        "Cleansers": 0.25
+      },
+      "top_subcategories": {
+        "Face Serums": 0.242,
+        "Moisturizers": 0.174,
+        "Facial Peels": 0.129
+      },
+      "median_price": 53.0,
+      "median_price_per_ml": 1.12,
+      "avg_sentiment": 0.628,
+      "avg_rating": 4.41,
+      "common_highlights": {
+        "Brightening": 0.633,
+        "Clean at Sephora": 0.589,
+        "Cruelty-free": 0.378,
+        "For pores": 0.356,
+        "Anti-aging": 0.3,
+        "Vegan": 0.278,
+        "Hydrating": 0.267,
+        "For dryness": 0.261
+      },
+      "pct_no_highlights": 0.072,
+      "distinctive_highlights": {
+        "For pores": 2.55,
+        "Brightening": 1.89,
+        "For acne": 1.68
+      },
+      "example_products": [
+        "Dr. Dennis Gross Skincare — Alpha Beta Extra Strength Daily Peel Pads",
+        "Sunday Riley — Good Genes All-In-One AHA Lactic Acid Treatment",
+        "Drunk Elephant — T.L.C. Framboos Glycolic Resurfacing Night Serum",
+        "KORRES — Santorini Grape Poreless Skin Cream"
+      ],
+      "name": "AHA Exfoliants",
+      "description": "Lactic and glycolic acid peels, serums and pads for brightness and smoother texture."
+    },
+    {
+      "id": 2,
+      "size": 282,
+      "top_ingredients": [
+        {
+          "ingredient": "disodium edta",
+          "share": 0.397,
+          "lift": 1.49
+        },
+        {
+          "ingredient": "butylene glycol",
+          "share": 0.606,
+          "lift": 1.29
+        },
+        {
+          "ingredient": "fragrance",
+          "share": 0.443,
+          "lift": 1.4
+        },
+        {
+          "ingredient": "phenoxyethanol",
+          "share": 0.66,
+          "lift": 1.22
+        },
+        {
+          "ingredient": "caffeine",
+          "share": 0.184,
+          "lift": 1.47
+        },
+        {
+          "ingredient": "linalool",
+          "share": 0.28,
+          "lift": 1.27
+        },
+        {
+          "ingredient": "sodium citrate",
+          "share": 0.199,
+          "lift": 1.35
+        },
+        {
+          "ingredient": "dimethicone",
+          "share": 0.305,
+          "lift": 1.21
+        }
+      ],
+      "top_categories": {
+        "Cleansers": 0.287,
+        "Moisturizers": 0.238,
+        "Treatments": 0.128
+      },
+      "top_subcategories": {
+        "Face Wash & Cleansers": 0.207,
+        "Moisturizers": 0.199,
+        "Face Serums": 0.112
+      },
+      "median_price": 42.0,
+      "median_price_per_ml": 0.63,
+      "avg_sentiment": 0.402,
+      "avg_rating": 3.98,
+      "common_highlights": {
+        "Hydrating": 0.287
+      },
+      "pct_no_highlights": 0.426,
+      "distinctive_highlights": {},
+      "example_products": [
+        "belif — The True Cream Aqua Bomb",
+        "Farmacy — Green Clean Makeup Meltaway Cleansing Balm Limited Edition Jumbo",
+        "belif — The True Cream Moisturizing Bomb",
+        "CLINIQUE — Dramatically Different Moisturizing Gel"
+      ],
+      "name": "Classic Everyday Formulas",
+      "description": "Mainstream cleansers and moisturizers with few listed claims and the most mixed reviews."
+    },
+    {
+      "id": 3,
+      "size": 307,
+      "top_ingredients": [
+        {
+          "ingredient": "dimethicone",
+          "share": 0.466,
+          "lift": 1.85
+        },
+        {
+          "ingredient": "adenosine",
+          "share": 0.235,
+          "lift": 2.49
+        },
+        {
+          "ingredient": "fragrance",
+          "share": 0.489,
+          "lift": 1.55
+        },
+        {
+          "ingredient": "bht",
+          "share": 0.238,
+          "lift": 2.44
+        },
+        {
+          "ingredient": "tocopheryl acetate",
+          "share": 0.45,
+          "lift": 1.55
+        },
+        {
+          "ingredient": "disodium edta",
+          "share": 0.42,
+          "lift": 1.57
+        },
+        {
+          "ingredient": "butylene glycol",
+          "share": 0.629,
+          "lift": 1.33
+        },
+        {
+          "ingredient": "pentylene glycol",
+          "share": 0.362,
+          "lift": 1.64
+        }
+      ],
+      "top_categories": {
+        "Moisturizers": 0.453,
+        "Treatments": 0.339,
+        "Eye Care": 0.127
+      },
+      "top_subcategories": {
+        "Moisturizers": 0.352,
+        "Face Serums": 0.313,
+        "Eye Creams & Treatments": 0.124
+      },
+      "median_price": 100.0,
+      "median_price_per_ml": 2.79,
+      "avg_sentiment": 0.62,
+      "avg_rating": 4.35,
+      "common_highlights": {
+        "Anti-aging": 0.697,
+        "For dryness": 0.495,
+        "Brightening": 0.427,
+        "Hydrating": 0.371
+      },
+      "pct_no_highlights": 0.114,
+      "distinctive_highlights": {
+        "Anti-aging": 2.39
+      },
+      "example_products": [
+        "Drunk Elephant — Protini Polypeptide Firming Refillable Moisturizer",
+        "Charlotte Tilbury — Magic Cream Moisturizer with Hyaluronic Acid",
+        "SK-II — Facial Treatment Essence (Pitera Essence)",
+        "SK-II — Mini Facial Treatment Essence (Pitera Essence)"
+      ],
+      "name": "Luxury Anti-Aging",
+      "description": "Premium creams, serums and essences (median around $100) focused on firmness and wrinkles."
+    },
+    {
+      "id": 4,
+      "size": 307,
+      "top_ingredients": [
+        {
+          "ingredient": "helianthus annuus seed oil",
+          "share": 0.352,
+          "lift": 2.23
+        },
+        {
+          "ingredient": "tocopherol",
+          "share": 0.57,
+          "lift": 1.34
+        },
+        {
+          "ingredient": "simmondsia chinensis seed oil",
+          "share": 0.192,
+          "lift": 2.29
+        },
+        {
+          "ingredient": "squalane",
+          "share": 0.326,
+          "lift": 1.4
+        },
+        {
+          "ingredient": "caprylic/capric triglyceride",
+          "share": 0.394,
+          "lift": 1.27
+        },
+        {
+          "ingredient": "limonene",
+          "share": 0.293,
+          "lift": 1.28
+        },
+        {
+          "ingredient": "citronellol",
+          "share": 0.173,
+          "lift": 1.42
+        },
+        {
+          "ingredient": "geraniol",
+          "share": 0.176,
+          "lift": 1.39
+        }
+      ],
+      "top_categories": {
+        "Moisturizers": 0.375,
+        "Cleansers": 0.274,
+        "Treatments": 0.13
+      },
+      "top_subcategories": {
+        "Face Wash & Cleansers": 0.22,
+        "Moisturizers": 0.213,
+        "Face Serums": 0.136
+      },
+      "median_price": 42.0,
+      "median_price_per_ml": 0.93,
+      "avg_sentiment": 0.62,
+      "avg_rating": 4.42,
+      "common_highlights": {
+        "Clean at Sephora": 0.746,
+        "For dryness": 0.554,
+        "Vegan": 0.505,
+        "Hydrating": 0.482,
+        "Brightening": 0.352,
+        "Cruelty-free": 0.336
+      },
+      "pct_no_highlights": 0.033,
+      "distinctive_highlights": {
+        "For redness": 2.04,
+        "Fragrance free": 1.89,
+        "Vegan": 1.73,
+        "Clean at Sephora": 1.67
+      },
+      "example_products": [
+        "fresh — Soy Hydrating Gentle Face Cleanser",
+        "Josie Maran — 100 percent Pure Argan Oil",
+        "First Aid Beauty — Ultra Repair Cream Intense Hydration",
+        "Farmacy — Green Clean Makeup Removing Cleansing Balm"
+      ],
+      "name": "Clean Plant-Oil Hydrators",
+      "description": "Clean, often vegan moisturizers, oils and cleansing balms rich in plant oils, for dry skin."
+    },
+    {
+      "id": 5,
+      "size": 161,
+      "top_ingredients": [
+        {
+          "ingredient": "niacinamide",
+          "share": 1.0,
+          "lift": 6.59
+        },
+        {
+          "ingredient": "ethylhexylglycerin",
+          "share": 0.547,
+          "lift": 1.52
+        },
+        {
+          "ingredient": "carbomer",
+          "share": 0.36,
+          "lift": 1.82
+        },
+        {
+          "ingredient": "hydroxyacetophenone",
+          "share": 0.217,
+          "lift": 2.68
+        },
+        {
+          "ingredient": "panthenol",
+          "share": 0.292,
+          "lift": 2.07
+        },
+        {
+          "ingredient": "allantoin",
+          "share": 0.217,
+          "lift": 2.33
+        },
+        {
+          "ingredient": "1,2-hexanediol",
+          "share": 0.348,
+          "lift": 1.67
+        },
+        {
+          "ingredient": "sodium hyaluronate",
+          "share": 0.528,
+          "lift": 1.38
+        }
+      ],
+      "top_categories": {
+        "Treatments": 0.342,
+        "Moisturizers": 0.311,
+        "Eye Care": 0.155
+      },
+      "top_subcategories": {
+        "Face Serums": 0.296,
+        "Moisturizers": 0.258,
+        "Eye Creams & Treatments": 0.126
+      },
+      "median_price": 45.0,
+      "median_price_per_ml": 1.16,
+      "avg_sentiment": 0.593,
+      "avg_rating": 4.36,
+      "common_highlights": {
+        "Clean at Sephora": 0.497,
+        "Brightening": 0.404,
+        "Hydrating": 0.366,
+        "For dryness": 0.342,
+        "Vegan": 0.298,
+        "Cruelty-free": 0.292,
+        "Anti-aging": 0.28
+      },
+      "pct_no_highlights": 0.112,
+      "distinctive_highlights": {
+        "For redness": 2.59
+      },
+      "example_products": [
+        "Summer Fridays — Mini Jet Lag Mask",
+        "Summer Fridays — Jet Lag Mask",
+        "bareMinerals — Skinlongevity Long Life Herb Anti-Aging Face Serum",
+        "Drunk Elephant — B-Hydra Intensive Hydration Serum with Hyaluronic Acid"
+      ],
+      "name": "Niacinamide Hydrators",
+      "description": "Serums and moisturizers built around niacinamide, often with panthenol and hyaluronic acid."
+    },
+    {
+      "id": 6,
+      "size": 196,
+      "top_ingredients": [
+        {
+          "ingredient": "polysorbate 60",
+          "share": 0.153,
+          "lift": 1.84
+        },
+        {
+          "ingredient": "1,2-hexanediol",
+          "share": 0.286,
+          "lift": 1.37
+        },
+        {
+          "ingredient": "sodium chloride",
+          "share": 0.168,
+          "lift": 1.44
+        },
+        {
+          "ingredient": "carbomer",
+          "share": 0.199,
+          "lift": 1.0
+        }
+      ],
+      "top_categories": {
+        "Treatments": 0.255,
+        "Cleansers": 0.245,
+        "Masks": 0.199
+      },
+      "top_subcategories": {
+        "Face Serums": 0.257,
+        "Face Wash & Cleansers": 0.168,
+        "Face Masks": 0.117
+      },
+      "median_price": 12.0,
+      "median_price_per_ml": 0.32,
+      "avg_sentiment": 0.462,
+      "avg_rating": 4.08,
+      "common_highlights": {
+        "Clean at Sephora": 0.531,
+        "Vegan": 0.444,
+        "For dryness": 0.342,
+        "Brightening": 0.26
+      },
+      "pct_no_highlights": 0.163,
+      "distinctive_highlights": {
+        "Vegan": 1.52
+      },
+      "example_products": [
+        "The Ordinary — Niacinamide 10% + Zinc 1% Oil Control Serum",
+        "Rosebud Perfume Co. — Rosebud Salve",
+        "Origins — Clear Improvement Active Charcoal Mask to Clear Pores",
+        "SEPHORA COLLECTION — Cleansing & Exfoliating Wipes"
+      ],
+      "name": "Budget Basics",
+      "description": "Low-cost serums, cleansers, masks and balms (median around $12), e.g. The Ordinary."
+    },
+    {
+      "id": 7,
+      "size": 140,
+      "top_ingredients": [
+        {
+          "ingredient": "salicylic acid",
+          "share": 0.829,
+          "lift": 8.74
+        },
+        {
+          "ingredient": "sodium hydroxide",
+          "share": 0.457,
+          "lift": 1.56
+        },
+        {
+          "ingredient": "alcohol denat",
+          "share": 0.164,
+          "lift": 2.34
+        },
+        {
+          "ingredient": "allantoin",
+          "share": 0.164,
+          "lift": 1.76
+        },
+        {
+          "ingredient": "aloe barbadensis leaf juice",
+          "share": 0.171,
+          "lift": 1.5
+        },
+        {
+          "ingredient": "sodium chloride",
+          "share": 0.164,
+          "lift": 1.41
+        },
+        {
+          "ingredient": "water",
+          "share": 0.929,
+          "lift": 1.05
+        },
+        {
+          "ingredient": "citric acid",
+          "share": 0.436,
+          "lift": 1.08
+        }
+      ],
+      "top_categories": {
+        "Cleansers": 0.436,
+        "Treatments": 0.386,
+        "Moisturizers": 0.093
+      },
+      "top_subcategories": {
+        "Face Wash & Cleansers": 0.254,
+        "Face Serums": 0.174,
+        "Blemish & Acne Treatments": 0.159
+      },
+      "median_price": 32.0,
+      "median_price_per_ml": 0.45,
+      "avg_sentiment": 0.538,
+      "avg_rating": 4.3,
+      "common_highlights": {
+        "For oily skin": 0.614,
+        "For acne": 0.571,
+        "For pores": 0.471,
+        "Clean at Sephora": 0.407,
+        "Cruelty-free": 0.314,
+        "Vegan": 0.264,
+        "Brightening": 0.264
+      },
+      "pct_no_highlights": 0.107,
+      "distinctive_highlights": {
+        "For acne": 6.66,
+        "For oily skin": 3.7,
+        "For pores": 3.39,
+        "Fragrance free": 1.71
+      },
+      "example_products": [
+        "Dermalogica — Daily Microfoliant Exfoliator",
+        "Peace Out — Salicylic Acid Acne Healing Dots",
+        "The Ordinary — AHA 30% + BHA 2% Exfoliating Peeling Solution",
+        "Kate Somerville — EradiKate Acne Treatment"
+      ],
+      "name": "BHA Acne & Pore Care",
+      "description": "Salicylic-acid cleansers, toners and spot treatments for oily, acne-prone skin and pores."
+    },
+    {
+      "id": 8,
+      "size": 115,
+      "top_ingredients": [
+        {
+          "ingredient": "octisalate",
+          "share": 0.443,
+          "lift": 14.36
+        },
+        {
+          "ingredient": "avobenzone",
+          "share": 0.417,
+          "lift": 14.24
+        },
+        {
+          "ingredient": "homosalate",
+          "share": 0.383,
+          "lift": 13.79
+        },
+        {
+          "ingredient": "octocrylene",
+          "share": 0.365,
+          "lift": 13.68
+        },
+        {
+          "ingredient": "butyloctyl salicylate",
+          "share": 0.357,
+          "lift": 11.54
+        },
+        {
+          "ingredient": "zinc oxide",
+          "share": 0.365,
+          "lift": 10.73
+        },
+        {
+          "ingredient": "polyhydroxystearic acid",
+          "share": 0.226,
+          "lift": 8.15
+        },
+        {
+          "ingredient": "isododecane",
+          "share": 0.226,
+          "lift": 5.61
+        }
+      ],
+      "top_categories": {
+        "Sunscreen": 0.704,
+        "Moisturizers": 0.183,
+        "Lip Balms & Treatments": 0.043
+      },
+      "top_subcategories": {
+        "Face Sunscreen": 0.645,
+        "Moisturizers": 0.187,
+        "Body Sunscreen": 0.084
+      },
+      "median_price": 38.0,
+      "median_price_per_ml": 0.91,
+      "avg_sentiment": 0.508,
+      "avg_rating": 4.22,
+      "common_highlights": {
+        "SPF": 0.887,
+        "Clean at Sephora": 0.583,
+        "Hydrating": 0.391,
+        "For dryness": 0.322,
+        "Cruelty-free": 0.313,
+        "Vegan": 0.296,
+        "Anti-aging": 0.278
+      },
+      "pct_no_highlights": 0.043,
+      "distinctive_highlights": {
+        "SPF": 14.86
+      },
+      "example_products": [
+        "Dr. Jart+ — Cicapair Tiger Grass Color Correcting Treatment SPF 30",
+        "Supergoop! — Unseen Sunscreen SPF 40 PA+++",
+        "Shiseido — Ultimate Sun Protector Lotion SPF 50+ Sunscreen",
+        "Supergoop! — Glowscreen Sunscreen SPF 40 PA+++ with Hyaluronic Acid + Niacinamide"
+      ],
+      "name": "Sunscreens & SPF",
+      "description": "Face and body sunscreens plus SPF moisturizers, built on chemical and mineral UV filters."
+    },
+    {
+      "id": 9,
+      "size": 101,
+      "top_ingredients": [
+        {
+          "ingredient": "tetrahexyldecyl ascorbate",
+          "share": 1.0,
+          "lift": 16.05
+        },
+        {
+          "ingredient": "caffeine",
+          "share": 0.366,
+          "lift": 2.93
+        },
+        {
+          "ingredient": "tocopheryl acetate",
+          "share": 0.574,
+          "lift": 1.98
+        },
+        {
+          "ingredient": "ergothioneine",
+          "share": 0.168,
+          "lift": 9.46
+        },
+        {
+          "ingredient": "jojoba esters",
+          "share": 0.208,
+          "lift": 4.36
+        },
+        {
+          "ingredient": "lecithin",
+          "share": 0.347,
+          "lift": 2.3
+        },
+        {
+          "ingredient": "squalane",
+          "share": 0.436,
+          "lift": 1.88
+        },
+        {
+          "ingredient": "acetyl glucosamine",
+          "share": 0.178,
+          "lift": 4.6
+        }
+      ],
+      "top_categories": {
+        "Moisturizers": 0.337,
+        "Treatments": 0.267,
+        "Eye Care": 0.257
+      },
+      "top_subcategories": {
+        "Face Serums": 0.268,
+        "Eye Creams & Treatments": 0.258,
+        "Moisturizers": 0.258
+      },
+      "median_price": 58.0,
+      "median_price_per_ml": 2.23,
+      "avg_sentiment": 0.504,
+      "avg_rating": 4.19,
+      "common_highlights": {
+        "Anti-aging": 0.406,
+        "Clean at Sephora": 0.366,
+        "For dryness": 0.337,
+        "Brightening": 0.317,
+        "Vegan": 0.267
+      },
+      "pct_no_highlights": 0.327,
+      "distinctive_highlights": {},
+      "example_products": [
+        "Youth To The People — Superfood Antioxidant Cleanser",
+        "OLEHENRIKSEN — C-Rush Vitamin C Gel Moisturizer",
+        "Youth To The People — Superberry Hydrate + Glow Dream Night Mask with Vitamin C",
+        "CLINIQUE — Smart Clinical Repair Wrinkle Correcting Eye Cream"
+      ],
+      "name": "Vitamin C Antioxidants",
+      "description": "Vitamin C (mostly tetrahexyldecyl ascorbate) serums, eye creams and moisturizers with antioxidants."
+    }
+  ]
+}

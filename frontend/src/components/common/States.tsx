@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { RotateCw } from "lucide-react"
 
+import { friendlyError } from "@/api/client"
 import { Button } from "@/components/ui/button"
 
 export function ErrorState({
@@ -12,10 +13,7 @@ export function ErrorState({
   error?: unknown
   onRetry?: () => void
 }) {
-  const message =
-    error instanceof Error && error.message !== "Failed to fetch"
-      ? error.message
-      : "The SkinSense API didn't respond. Check that the backend is running, then try again."
+  const message = friendlyError(error)
   return (
     <div role="alert" className="rounded-lg border border-rule p-6">
       <p className="font-medium text-ink">{title}</p>

@@ -100,35 +100,44 @@ review_ids still match reviews_clean rows) and writes `data/processed/manifest.j
 merges products, review stats, sentiment and clusters into the slim `products_api.parquet` (0.6 MB).
 Backend runtime files (`RUNTIME_ARTIFACTS`): products_api.parquet, similarity/ (4 files), clusters.json,
 insights.json, manifest.json: ~1.2 MB. Everything else in data/processed/ is build-only.
-When RUNTIME_ARTIFACTS changes, update `backend/Dockerfile`, the root `.dockerignore` and
-`REQUIRED_FILES` in `backend/app/services/store.py`.
+build_all copies them to `backend/artifacts/`, which IS committed (small, derived, no review text: the
+API and Docker image run from a fresh clone). Commit it after a rebuild; `tests/test_backend_artifacts.py`
+checks it holds exactly the manifest's files, stays < 5 MB, has no long text and matches data/processed.
+When RUNTIME_ARTIFACTS changes, update `REQUIRED_FILES` in `backend/app/services/store.py`.
 Scripts that pickle objects must run through the importable module (see the `__main__` block of
 `ml/similarity.py`), or the vectorizer pickles as `__main__.split_ingredients` and won't load elsewhere.
 
-Raw and processed data are gitignored. Never commit data, model binaries, or credentials.
+Raw and processed data are gitignored. Never commit data, model binaries, or credentials
+(the one exception is backend/artifacts/, see above).
 The Kaggle token lives at `~/.kaggle/access_token`: never print, copy, or commit it.
 Re-download with:
 `kaggle datasets download -d nadyinky/sephora-products-and-skincare-reviews -p data/raw --unzip`
 
 ## Run the backend
 ```
-python ml/build_all.py                       # artifacts must exist first
-cd backend && uvicorn app.main:app --reload  # http://127.0.0.1:8000/docs
+pip install -r backend/requirements.txt      # runtime deps only (pinned; scikit-learn must match the pickle)
+cd backend && uvicorn app.main:app --reload  # http://127.0.0.1:8000/docs, loads backend/artifacts/
 ```
 - FastAPI app in `backend/app/` (see `backend/README.md` for endpoints and the /recommend scoring).
   It imports `ml.clean`, `ml.similarity` and `ml.clustering` (never `ml.sentiment`: no torch at runtime);
   `app/__init__.py` puts the repo root (or the image's /app) on sys.path.
-- Env vars: `SKINSENSE_DATA_DIR` (default data/processed), `SKINSENSE_FRONTEND_URL` (CORS, comma-separated;
-  localhost:5173 always allowed).
+- Env vars: `SKINSENSE_DATA_DIR` (default backend/artifacts), `FRONTEND_URL` (or the older
+  `SKINSENSE_FRONTEND_URL`; CORS, comma-separated, no trailing slash; localhost:5173 always allowed).
 - Serves only the 1,910 recommendable products. Startup ~2 s; all endpoints < 35 ms median
   (`pytest backend/tests/test_api_timing.py -s`).
 - `/recommend` score = 0.5 concern match (noisy-OR over active classes + highlights, sensitivity
   penalties) + 0.3 skin-type sentiment (shrunk by n/(n+20)) + 0.2 Bayesian-rating percentile
   (prior 50 reviews). avoid_ingredients is a hard filter; group words (fragrance, alcohol = drying
   alcohols only, essential oils, parabens, silicones...) live in `AVOID_GROUPS`.
-- Docker: `docker build -f backend/Dockerfile -t skinsense-api .` from the repo root (not deployed;
-  Docker isn't installed on the dev machine, so the image was only checked by booting the same
-  file layout locally).
+- Docker: `docker build -f backend/Dockerfile -t skinsense-api .` from the repo root (context needs
+  four ml/ modules; the root `.dockerignore` admits only backend/ and those). Multi-stage, python:3.12-slim,
+  venv with tests/headers stripped (703 MB), non-root uid 10001, listens on `$PORT`, HEALTHCHECK on /health.
+  Local Docker = Colima (`colima start`). Verified: /health, /recommend, CORS, healthy status.
+- Deploy: Render Blueprint `render.yaml` (free Docker web service, health check /health, env `FRONTEND_URL`);
+  frontend on Vercel with root `frontend/` (`frontend/vercel.json`: SPA rewrite, immutable /assets cache)
+  and env `VITE_API_URL` = the Render URL.
+- CI: `.github/workflows/ci.yml` runs pytest with backend/requirements.txt only (no torch; pipeline-output
+  tests skip themselves) and frontend `npm ci && npm run lint && npm run build`.
 
 ## Run the frontend
 ```
@@ -163,6 +172,10 @@ npm run gen:api                              # regenerate src/api/schema.d.ts af
   frontend README for licences. HoloMosaic is wrapped by `holo-mosaic/RoseMosaic.tsx` (pink recolour, lazy chunk,
   static gradient without WebGL2 or with reduced motion) and used by the intro loader (`layout/IntroLoader.tsx`:
   ≤ 1.5 s, once per session, click/key skips, never with reduced motion) and the landing hero card.
+- Cold starts (Render free tier sleeps): `src/api/server-status.ts` wraps fetch; a request pending > 3 s shows
+  `ServerWaking` (pink mosaic card, "Waking up the server..."), any non-502/503/504 response clears it.
+  Queries and mutations retry network/gateway errors ~1.5 min (`shouldRetry` in main.tsx); ErrorState shows
+  `friendlyError()` text, never raw messages. `e2e/flows.py` flow_cold_start simulates it.
 - Router navigations commit in a transition, so URL-state setters (Explore `update`, quiz `set`) build from
   `window.location.search`, not the render's params: otherwise a quick second change drops the first.
 - E2E (Python Playwright, separate venv, `frontend/e2e/requirements.txt`): `e2e/flows.py [--mobile]` runs
@@ -181,9 +194,12 @@ data/processed/   cleaned data and exported artifacts (gitignored)
 notebooks/        exploration / EDA notebooks
 ml/               reusable Python pipeline code (a package)
 tests/            pytest tests for ml/
-backend/          FastAPI app (app/, tests/, Dockerfile, README.md)
+backend/          FastAPI app (app/, tests/, artifacts/ (committed runtime files), Dockerfile, README.md)
 frontend/         React app (src/, e2e/, README.md)
-requirements.txt  Python dependencies
+docs/             README images (demo.gif from the Playwright demo video, screenshots)
+.github/          CI workflow
+render.yaml       Render blueprint for the API
+requirements.txt  Python dependencies (full pipeline; backend/requirements.txt = API runtime only)
 ```
 
 ## Tech stack
@@ -225,4 +241,4 @@ pytest                           # unit tests (tests/ and backend/tests/)
 7. **Export artifacts**: one-command build + manifest ✅ `ml/build_all.py`
 8. **FastAPI**: serve recommendations and insights from the artifacts ✅ `backend/`
 9. **React frontend**: search, recommendations, charts (Recharts) ✅ `frontend/`
-10. **Deploy**
+10. **Deploy**: prepared (Dockerfile, `render.yaml`, `frontend/vercel.json`, CI, README, LICENSE); not live yet

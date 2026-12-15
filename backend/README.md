@@ -19,8 +19,9 @@ Settings (environment variables):
 
 | variable | default | meaning |
 |---|---|---|
-| `SKINSENSE_DATA_DIR` | `data/processed` | folder with the runtime artifacts |
-| `SKINSENSE_FRONTEND_URL` | (none) | production frontend origin(s) for CORS, comma-separated. `http://localhost:5173` (Vite) is always allowed. |
+| `SKINSENSE_DATA_DIR` | `backend/artifacts` | folder with the runtime artifacts (committed; refreshed by `python ml/build_all.py`) |
+| `FRONTEND_URL` | (none) | production frontend origin(s) for CORS, comma-separated, no trailing slash (`SKINSENSE_FRONTEND_URL` also works). `http://localhost:5173` (Vite) is always allowed. |
+| `PORT` | `8000` (image) | port the Docker image listens on; Render sets it |
 
 Tests (from the repo root): `pytest backend/tests`. Response times:
 `pytest backend/tests/test_api_timing.py -s`.
@@ -76,15 +77,18 @@ Every result has `reasons` ("Contains salicylic acid, a BHA exfoliant (targets a
 "88% positive among oily-skin reviewers (16 reviews scored)", "Rated 4.8★ from 165 reviews")
 and `warnings` (irritants, when sensitivity is a concern).
 
-## Docker (not deployed yet)
+## Docker
 
 Build from the repo root; the root `.dockerignore` lets in only the API code, four `ml`
-modules and the runtime artifacts listed in `data/processed/manifest.json`:
+modules and `backend/artifacts/`. Multi-stage build on `python:3.12-slim` (~700 MB), runs as a
+non-root user, listens on `$PORT`, with a `/health` HEALTHCHECK:
 
 ```bash
 docker build -f backend/Dockerfile -t skinsense-api .
-docker run -p 8000:8000 -e SKINSENSE_FRONTEND_URL=https://your-frontend.app skinsense-api
+docker run -p 8000:8000 -e FRONTEND_URL=https://your-frontend.vercel.app skinsense-api
 ```
+
+Deployed on Render from `render.yaml` (free Docker web service, health check `/health`).
 
 ## Layout
 

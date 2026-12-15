@@ -42,3 +42,8 @@ access_token
 .DS_Store
 .vscode/
 .idea/
+
+# Runtime artifacts the API loads: small, derived (no review text), committed on purpose.
+# Refreshed by `python ml/build_all.py`; checked by tests/test_backend_artifacts.py.
+!backend/artifacts/
+!backend/artifacts/**

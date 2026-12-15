@@ -31,6 +31,8 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 PROCESSED = ROOT / "data" / "processed"
 MANIFEST_PATH = PROCESSED / "manifest.json"
+# Committed copy of the runtime files (+ manifest) that the API and its Docker image load.
+BACKEND_ARTIFACTS = ROOT / "backend" / "artifacts"
 SENTIMENT_PER_PRODUCT = 150
 
 # Files the FastAPI backend loads at runtime (paths relative to data/processed/), plus
@@ -148,6 +150,24 @@ def write_manifest(processed: Path = PROCESSED) -> dict:
     return manifest
 
 
+def sync_backend_artifacts(processed: Path = PROCESSED, dest: Path = BACKEND_ARTIFACTS) -> list[str]:
+    """Copy the runtime files and manifest.json into backend/artifacts/ (committed to git,
+    so the API and its Docker image run from a fresh clone). Removes files that are no
+    longer runtime artifacts, so nothing else (e.g. review data) can end up there."""
+    import shutil
+    wanted = list(RUNTIME_ARTIFACTS) + ["manifest.json"]
+    for rel in wanted:
+        (dest / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(processed / rel, dest / rel)
+    removed = []
+    for f in sorted(dest.rglob("*")):
+        rel = f.relative_to(dest).as_posix()
+        if f.is_file() and rel not in wanted and f.name != "README.md":
+            f.unlink()
+            removed.append(rel)
+    return removed
+
+
 def print_manifest(manifest: dict) -> None:
     print(f"\nBackend runtime files ({manifest['runtime_total_mb']:.1f} MB total):")
     for f in manifest["runtime_files"]:
@@ -190,6 +210,9 @@ def main() -> None:
         sys.exit(1)
     print("  all artifacts present and consistent")
     print_manifest(write_manifest())
+    removed = sync_backend_artifacts()
+    print(f"\nCopied the runtime files to {BACKEND_ARTIFACTS.relative_to(ROOT)}/ (commit them)"
+          + (f"; removed stale: {', '.join(removed)}" if removed else ""))
     if times:
         print("\nStep times: " + ", ".join(f"{k} {v:.0f}s" for k, v in times.items()))
 

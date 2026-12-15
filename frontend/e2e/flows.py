@@ -84,7 +84,47 @@ def flow_saved(page: Page):
     expect(page.locator("article")).to_have_count(1)
 
 
-FLOWS = [flow_search_to_dupe, flow_quiz, flow_checker, flow_map, flow_saved]
+def flow_cold_start(page: Page):
+    """Simulate a sleeping free-tier API. (1) Every API call fails at the network level for
+    the first 6 s: the waking state must show, retries must get through and no error may be
+    shown. (2) One slow response (5 s): the waking state must appear after 3 s and clear."""
+    import time
+    api = re.compile(r"^https?://(127\.0\.0\.1|localhost):8000/")
+    start = time.time()
+    failed = {"n": 0}
+
+    def booting(route):
+        if time.time() - start < 6:
+            failed["n"] += 1
+            route.abort("connectionrefused")
+        else:
+            route.continue_()
+
+    page.route(api, booting)
+    page.add_init_script("sessionStorage.setItem('skinsense:intro-seen','1')")
+    page.goto(BASE + "/")
+    expect(page.get_by_test_id("server-waking")).to_be_visible(timeout=5000)
+    expect(page.get_by_text("Waking up the server")).to_be_visible()
+    expect(page.get_by_text("1,910").first).to_be_visible(timeout=40000)  # hero stats from /meta
+    expect(page.get_by_test_id("server-waking")).to_be_hidden(timeout=10000)
+    assert failed["n"] >= 5, f"only {failed['n']} requests were failed"
+    assert page.get_by_role("alert").count() == 0, "an error was shown: " + " | ".join(page.get_by_role("alert").all_inner_texts())
+    page.unroute(api)
+
+    def slow(route):
+        time.sleep(5)
+        route.continue_()
+
+    page.route("**/insights", slow)
+    t = time.time()
+    page.goto(BASE + "/insights")  # full load: the landing page already cached /insights
+    expect(page.get_by_test_id("server-waking")).to_be_visible(timeout=4500)
+    assert time.time() - t >= 2.5, "waking state appeared before the 3 s threshold"
+    expect(page.get_by_role("heading", name="In plain English")).to_be_visible(timeout=15000)
+    expect(page.get_by_test_id("server-waking")).to_be_hidden(timeout=5000)
+
+
+FLOWS = [flow_search_to_dupe, flow_quiz, flow_checker, flow_map, flow_saved, flow_cold_start]
 
 
 def main() -> int:
@@ -96,9 +136,12 @@ def main() -> int:
             ctx = browser.new_context(viewport=vp)
             page = ctx.new_page()
             problems: list[str] = []
-            page.on("console", lambda m: problems.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+            # the cold-start flow aborts requests on purpose, which Chrome logs as console errors
+            page.on("console", lambda m: problems.append(f"console.{m.type}: {m.text}")
+                    if m.type == "error" and flow is not flow_cold_start else None)
             page.on("pageerror", lambda e: problems.append(f"pageerror: {e}"))
-            page.on("requestfailed", lambda r: problems.append(f"requestfailed: {r.url}") if "/node_modules/.vite" not in r.url else None)
+            page.on("requestfailed", lambda r: problems.append(f"requestfailed: {r.url}")
+                    if "/node_modules/.vite" not in r.url and flow is not flow_cold_start else None)
             try:
                 flow(page)
                 status = "ok" if not problems else "ok, but " + "; ".join(problems)[:300]

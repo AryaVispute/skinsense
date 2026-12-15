@@ -1,0 +1,65 @@
+{
+  "generated_at": "2026-12-15T09:25:05+00:00",
+  "runtime_files": [
+    {
+      "path": "products_api.parquet",
+      "bytes": 614718,
+      "size_mb": 0.615,
+      "built_at": "2026-12-15T06:39:21+00:00",
+      "description": "slim product table: details, parsed ingredients, highlights, review stats, sentiment per skin type, pros/cons, cluster, map x/y"
+    },
+    {
+      "path": "similarity/tfidf_matrix.npz",
+      "bytes": 292307,
+      "size_mb": 0.292,
+      "built_at": "2026-12-15T06:38:50+00:00",
+      "description": "ingredient TF-IDF matrix (rows = products), for find_similar"
+    },
+    {
+      "path": "similarity/product_index.parquet",
+      "bytes": 134553,
+      "size_mb": 0.135,
+      "built_at": "2026-12-15T06:38:50+00:00",
+      "description": "matrix row <-> product_id + metadata"
+    },
+    {
+      "path": "similarity/config.json",
+      "bytes": 1397,
+      "size_mb": 0.001,
+      "built_at": "2026-12-15T06:38:50+00:00",
+      "description": "similarity weighting settings"
+    },
+    {
+      "path": "similarity/vectorizer.joblib",
+      "bytes": 98154,
+      "size_mb": 0.098,
+      "built_at": "2026-12-15T06:38:50+00:00",
+      "description": "fitted vectorizer (scores pasted ingredient lists)"
+    },
+    {
+      "path": "clusters.json",
+      "bytes": 21448,
+      "size_mb": 0.021,
+      "built_at": "2026-12-15T06:39:00+00:00",
+      "description": "cluster names, descriptions, stats, top ingredients"
+    },
+    {
+      "path": "insights.json",
+      "bytes": 4418,
+      "size_mb": 0.004,
+      "built_at": "2026-12-15T06:39:21+00:00",
+      "description": "ratings model metrics, feature importance, findings"
+    }
+  ],
+  "runtime_total_bytes": 1166995,
+  "runtime_total_mb": 1.17,
+  "build_only": [
+    "products_clean.parquet",
+    "product_review_stats.parquet",
+    "product_sentiment.parquet",
+    "product_clusters.parquet",
+    "reviews_clean.parquet",
+    "review_sentiment.parquet",
+    "sentiment/"
+  ]
+}

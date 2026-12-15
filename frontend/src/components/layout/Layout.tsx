@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 
 import { Footer } from "./Footer"
 import { IntroLoader } from "./IntroLoader"
+import { ServerWaking } from "./ServerWaking"
 import { Navbar } from "./Navbar"
 
 export function Layout() {
@@ -13,6 +14,7 @@ export function Layout() {
         Skip to content
       </a>
       <IntroLoader />
+      <ServerWaking />
       <div className="flex min-h-dvh flex-col">
         <Navbar />
         <main id="main" className="flex-1">
