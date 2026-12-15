@@ -316,8 +316,18 @@ class Option(BaseModel):
     count: int | None = None
 
 
+class CatalogStats(BaseModel):
+    n_products: int = Field(description="Recommendable products served.")
+    n_brands: int
+    n_unique_ingredients: int
+    n_reviews: int = Field(description="Reviews with text for these products (cleaned dataset).")
+    n_reviews_scored: int = Field(description="Reviews scored by the sentiment model.")
+    n_clusters: int
+
+
 class Meta(BaseModel):
     n_products: int
+    stats: CatalogStats
     categories: list[Category]
     brands: list[NameCount]
     price_range: dict[str, float]

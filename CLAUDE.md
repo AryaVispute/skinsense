@@ -130,6 +130,34 @@ cd backend && uvicorn app.main:app --reload  # http://127.0.0.1:8000/docs
   Docker isn't installed on the dev machine, so the image was only checked by booting the same
   file layout locally).
 
+## Run the frontend
+```
+# terminal 1: backend (artifacts must exist: python ml/build_all.py)
+cd backend && ../.venv/bin/uvicorn app.main:app --port 8000
+# terminal 2: frontend
+cd frontend && npm install && npm run dev    # http://127.0.0.1:5173
+npm run build                                # tsc -b + production build (must have no TS errors)
+npm run gen:api                              # regenerate src/api/schema.d.ts after backend schema changes
+```
+- `frontend/` (see `frontend/README.md`): Vite + React 19 + TypeScript 7, Tailwind v4 + shadcn/ui (radix-nova),
+  React Router (lazy routes), TanStack Query, Recharts, motion, openapi-fetch typed from the backend's OpenAPI.
+  `VITE_API_URL` = API base URL (default http://127.0.0.1:8000). Keep the dev server on :5173 (backend CORS).
+- openapi-typescript needs TypeScript 5, so `gen:api` runs it via `npx -p typescript@5`; don't add it as a
+  devDependency (npm ERESOLVE with TS 7). TS 7 rejects `baseUrl` in tsconfig.
+- Design: black/white base; rose `#CB7087` = `rose-500` in an OKLCH 50–900 scale (`src/index.css`). rose-500 is
+  3.4:1 on white, so it's for fills/marks/large text; accent text uses rose-600/700. Fonts: Newsreader (headings,
+  big figures) + Schibsted Grotesk (UI); both have tabular figures (Hanken Grotesk was dropped: no `tnum`).
+  No ALL-CAPS eyebrows, middle-dot meta strings, sparkle icons or emoji. Cluster colours (`src/lib/clusters.ts`)
+  are keyed by cluster name; the map also labels groups directly because 10 hues can't all be CVD-safe.
+- Honesty rules: every number shown comes from the API (`/meta` has a `stats` block for the landing page);
+  no fake testimonials/logos; review phrases are labelled "from Sephora reviews"; no product photos
+  (the hero heading texture is generated in `masked-heading/marble.ts`).
+- Third-party: MagicBento + MaskedHeading (React Bits), Hanging Footnote (Aceternal), persona-avatars (quiz
+  only), gsap. See the frontend README for licences.
+- E2E (Python Playwright, separate venv, `frontend/e2e/requirements.txt`): `e2e/flows.py [--mobile]` runs
+  search → product → similar → dupe, the quiz, the ingredient checker example, map click-through and saving;
+  `e2e/screenshots.py OUT /path ...` takes 1440/390 screenshots and reports console errors / failed requests.
+
 ## Folder structure
 ```
 data/raw/         downloaded CSVs (gitignored)
@@ -138,7 +166,7 @@ notebooks/        exploration / EDA notebooks
 ml/               reusable Python pipeline code (a package)
 tests/            pytest tests for ml/
 backend/          FastAPI app (app/, tests/, Dockerfile, README.md)
-frontend/         React app
+frontend/         React app (src/, e2e/, README.md)
 requirements.txt  Python dependencies
 ```
 
@@ -146,8 +174,8 @@ requirements.txt  Python dependencies
 - **ML / data:** Python 3.12 (`.venv`, Homebrew), pandas, numpy, scikit-learn, pyarrow, matplotlib,
   Hugging Face transformers + torch
 - **Backend:** FastAPI + uvicorn
-- **Frontend:** React + TypeScript + Tailwind + shadcn/ui + Recharts
-- **Tests:** pytest
+- **Frontend:** React 19 + TypeScript 7 + Vite + Tailwind v4 + shadcn/ui + Recharts + TanStack Query
+- **Tests:** pytest; Playwright (Python) for frontend flows
 
 ## Commands
 ```
@@ -180,5 +208,5 @@ pytest                           # unit tests (tests/ and backend/tests/)
    `ml/ratings_model.py`; both in `notebooks/04_clusters_and_ratings.ipynb`
 7. **Export artifacts**: one-command build + manifest ✅ `ml/build_all.py`
 8. **FastAPI**: serve recommendations and insights from the artifacts ✅ `backend/`
-9. **React frontend**: search, recommendations, charts (Recharts)
+9. **React frontend**: search, recommendations, charts (Recharts) ✅ `frontend/`
 10. **Deploy**

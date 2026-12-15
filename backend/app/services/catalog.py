@@ -225,8 +225,14 @@ def meta(store: Store) -> dict:
                      "subcategories": [{"name": n, "count": int(c)} for n, c in subs.items()]})
     cats.sort(key=lambda c: -c["count"])
     brands = p["brand_name"].value_counts().sort_index(key=lambda s: s.str.lower())
+    stats = {"n_products": len(p), "n_brands": int(p["brand_name"].nunique()),
+             "n_unique_ingredients": len(store.ingredient_rows),
+             "n_reviews": int(p["review_count"].sum()),
+             "n_reviews_scored": int(p["n_reviews_scored"].fillna(0).sum()),
+             "n_clusters": len(store.clusters)}
     return {
         "n_products": len(p),
+        "stats": stats,
         "categories": cats,
         "brands": [{"name": n, "count": int(c)} for n, c in brands.items()],
         "price_range": {"min": float(p["price_usd"].min()), "max": float(p["price_usd"].max())},

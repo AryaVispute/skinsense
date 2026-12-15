@@ -1,0 +1,183 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/newsreader/opsz.css";
+@import "@fontsource-variable/newsreader/opsz-italic.css";
+@import "@fontsource-variable/schibsted-grotesk";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ------------------------------------------------------------------
+   SkinSense tokens
+   Base: black on white. Rose (#CB7087 = rose-500) is the accent, generated
+   in OKLCH (same hue, lightness 0.975 -> 0.32). Contrast on white:
+   rose-500 3.4:1 (fills, marks, large text only), rose-600 4.9:1 and
+   rose-700 6.9:1 (accent text). Blush / petal / cream from the brief are
+   tints for small surfaces, never page backgrounds.
+   ------------------------------------------------------------------ */
+@theme {
+  --color-rose-50: #ffeff4;
+  --color-rose-100: #ffe3e9;
+  --color-rose-200: #fbcfd8;
+  --color-rose-300: #efb5c1;
+  --color-rose-400: #dd92a3;
+  --color-rose-500: #cb7087;
+  --color-rose-600: #a8576d;
+  --color-rose-700: #8c4258;
+  --color-rose-800: #702e44;
+  --color-rose-900: #551b30;
+
+  --color-blush: #ffd6dc;
+  --color-petal: #edbeca;
+  --color-cream: #fff1e4;
+
+  --color-ink: #000000;
+  --color-graphite: #565656;   /* secondary text, 7.4:1 on white */
+  --color-stone: #8a8a8a;      /* tertiary / axis text, 3.5:1: large or non-essential only */
+  --color-rule: #e4e4e4;       /* 1px hairlines */
+  --color-mist: #f6f6f6;       /* quiet fills */
+
+  /* Type: Newsreader (serif, optical sizes) for headings and figures,
+     Schibsted Grotesk for interface and body. Both have tabular figures. */
+  --font-serif: "Newsreader Variable", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* Major-third scale from a 16px base */
+  --text-xs: 0.8rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5625rem;
+  --text-3xl: 1.953rem;
+  --text-4xl: 2.441rem;
+  --text-5xl: 3.052rem;
+  --text-6xl: 3.815rem;
+  --text-7xl: 4.768rem;
+}
+
+@theme inline {
+  --font-heading: var(--font-serif);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #000000;
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+  --primary: #000000;
+  --primary-foreground: #ffffff;
+  --secondary: #f6f6f6;
+  --secondary-foreground: #000000;
+  --muted: #f6f6f6;
+  --muted-foreground: #565656;
+  --accent: #ffeff4;            /* rose-50: hover / selected tint */
+  --accent-foreground: #000000;
+  --destructive: #b42318;
+  --border: #e4e4e4;
+  --input: #d4d4d4;
+  --ring: #a8576d;              /* rose-600 focus ring */
+  --chart-1: #cb7087;
+  --chart-2: #000000;
+  --chart-3: #8a8a8a;
+  --chart-4: #efb5c1;
+  --chart-5: #702e44;
+  --radius: 0.5rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #000000;
+  --sidebar-primary: #000000;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ffeff4;
+  --sidebar-accent-foreground: #000000;
+  --sidebar-border: #e4e4e4;
+  --sidebar-ring: #a8576d;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "tnum" 0;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-optical-sizing: auto;
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  p { text-wrap: pretty; }
+  ::selection { background: var(--color-blush); color: #000; }
+  :focus-visible {
+    outline: 2px solid var(--color-rose-600);
+    outline-offset: 2px;
+  }
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility container-page {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+  @media (width >= 48rem) { padding-inline: 2rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

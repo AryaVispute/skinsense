@@ -24,6 +24,10 @@ def test_meta(client):
                                                  "sensitivity", "dullness"}
     assert len(m["clusters"]) == 10 and {"fragrance_free", "spf"} <= {h["key"] for h in m["highlights"]}
     assert set(m["sort_options"]) == {"rating", "sentiment", "price", "popularity"}
+    st = m["stats"]
+    assert st["n_products"] == 1910 and st["n_clusters"] == 10
+    assert st["n_reviews_scored"] == 203_883          # the sentiment run (CLAUDE.md)
+    assert st["n_reviews"] > st["n_reviews_scored"] and st["n_unique_ingredients"] > 1000
 
 
 def test_meta_wrong_method(client):
