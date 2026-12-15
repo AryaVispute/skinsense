@@ -648,4 +648,10 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    # Run via the importable module so the pickled vectorizer references
+    # ml.similarity.split_ingredients, not __main__.split_ingredients (which only
+    # this script could load back).
+    import sys
+    sys.path.insert(0, str(ROOT))
+    from ml.similarity import main as _main
+    _main()

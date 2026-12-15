@@ -68,6 +68,39 @@ Sentiment (`ml/sentiment.py`, model `cardiffnlp/twitter-roberta-base-sentiment-l
   Optional `skin_type` uses that skin type's score, falling back to overall. On automatically
   when `product_sentiment.parquet` sits next to the similarity folder; `sentiment_weight=0` = off.
 
+Clustering (`ml/clustering.py`, see `notebooks/04_clusters_and_ratings.ipynb`):
+- Features per recommendable product: 50 TruncatedSVD components of the TF-IDF matrix (33.1% of its
+  variance, rows re-normalized), 13 highlight flags (`HIGHLIGHT_FLAGS`), log price, sentiment + avg_rating.
+  Each block is scaled to a fixed share of total variance (`BLOCK_WEIGHTS`): ingredients 60%,
+  highlights 25%, price 10%, quality 5%. More quality weight creates a "bad products" cluster;
+  equal per-column weighting matches subcategories better (NMI 0.20 vs 0.17) but loses price tiers.
+- k = 10 (`DEFAULT_K`): silhouette is flat 0.055–0.083 for k = 4..15 and inertia has no elbow
+  (products form a continuum), so k was chosen for interpretability. Silhouette 0.071.
+- Names come from `NAMING_RULES` (rules on the evidence, not on cluster ids): Sunscreens & SPF, BHA Acne
+  & Pore Care, AHA Exfoliants, Vitamin C Antioxidants, Niacinamide Hydrators, Tinted & Illuminating,
+  Luxury Anti-Aging ($100), Budget Basics ($12), Clean Plant-Oil Hydrators, Classic Everyday Formulas.
+  When changing k or weights, re-read the printed descriptions and update the rules.
+  Retinoids don't get their own cluster at k = 10.
+- 2D map: t-SNE (seed 42), chosen over PCA by 10-NN cluster agreement (64% vs 37%; 67% in full space).
+- Outputs: `product_clusters.parquet` (product_id, cluster_id, x, y), `clusters.json`.
+
+Ratings model (`ml/ratings_model.py`): target = avg_rating, 1,631 products with >= 20 reviews.
+- No sentiment / rating-derived features (sentiment alone gives R² 0.74: leakage). cluster_id comes
+  from a re-fit without the quality block. `REVIEW_DERIVED` (review count, helpfulness) are kept but
+  also evaluated without (helpfulness tracks stars at review level: 0.65 for 1★ vs 0.81 for 5★).
+- 5-fold GroupKFold by variant_key. Baseline MAE 0.285; Ridge MAE 0.259, R² 0.17; gradient boosting
+  (HistGradientBoostingRegressor) MAE 0.247, R² 0.21 ± 0.08. Product facts only: best R² 0.14.
+- Out-of-fold permutation importance (grouped): popularity & value 55%, brand 15%, highlights 12%,
+  category 11%, price 7%, ingredients and cluster 0%. Findings in `insights.json` are generated from
+  the data (directions are computed, not assumed).
+
+Build pipeline: `python ml/build_all.py` runs clean → similarity → (sentiment reused unless
+`--rerun-sentiment`) → clustering → ratings, verifies artifacts (including that review_sentiment
+review_ids still match reviews_clean rows) and writes `data/processed/manifest.json`. Backend runtime
+files (`RUNTIME_ARTIFACTS`) total ~2.4 MB; reviews_clean, review_sentiment and sentiment/ are build-only.
+Scripts that pickle objects must run through the importable module (see the `__main__` block of
+`ml/similarity.py`), or the vectorizer pickles as `__main__.split_ingredients` and won't load elsewhere.
+
 Raw and processed data are gitignored. Never commit data, model binaries, or credentials.
 The Kaggle token lives at `~/.kaggle/access_token`: never print, copy, or commit it.
 Re-download with:
@@ -103,6 +136,9 @@ python ml/similarity.py          # build similarity artifacts + eval + examples 
 python ml/sentiment.py benchmark # reviews/s on this machine
 python ml/sentiment.py run --per-product 150   # ~72 min on MPS, resumable
 python ml/sentiment.py analyze   # validation + product_sentiment.parquet (~20s)
+python ml/clustering.py          # k sweep + clusters + 2D map (~10s; --no-sweep, --k N)
+python ml/ratings_model.py       # CV + permutation importance -> insights.json (~15s)
+python ml/build_all.py           # everything above except sentiment + verify + manifest (~35s)
 pytest                           # unit tests (tests/)
 ```
 
@@ -114,9 +150,10 @@ pytest                           # unit tests (tests/)
    `ml/similarity.py`, `notebooks/02_similarity.ipynb`
 4. **Review sentiment**: Hugging Face transformer scores per review, aggregated per product ✅
    `ml/sentiment.py`, `notebooks/03_sentiment.ipynb`; sentiment re-ranking in `find_similar`
-5. **Clustering**: K-Means over product features
-6. **Ratings model**: gradient boosting + feature importance (what drives ratings)
-7. **Export artifacts**: precomputed similarity, sentiment, clusters, and model outputs
+5. **Clustering**: K-Means over product features ✅ `ml/clustering.py`
+6. **Ratings model**: gradient boosting + feature importance (what drives ratings) ✅
+   `ml/ratings_model.py`; both in `notebooks/04_clusters_and_ratings.ipynb`
+7. **Export artifacts**: one-command build + manifest ✅ `ml/build_all.py`
 8. **FastAPI**: serve recommendations and insights from the artifacts
 9. **React frontend**: search, recommendations, charts (Recharts)
 10. **Deploy**
