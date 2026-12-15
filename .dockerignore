@@ -1,0 +1,19 @@
+# Docker build context = repo root (see backend/Dockerfile). Exclude everything,
+# then allow only what the API image needs: no raw data, no reviews (208 MB),
+# no review_sentiment / sentiment checkpoints, no notebooks, venv or frontend.
+*
+!backend/requirements.txt
+!backend/app/**
+!ml/__init__.py
+!ml/clean.py
+!ml/similarity.py
+!ml/clustering.py
+!data/processed/manifest.json
+!data/processed/products_api.parquet
+!data/processed/clusters.json
+!data/processed/insights.json
+!data/processed/similarity/tfidf_matrix.npz
+!data/processed/similarity/product_index.parquet
+!data/processed/similarity/config.json
+!data/processed/similarity/vectorizer.joblib
+**/__pycache__

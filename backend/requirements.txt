@@ -1,0 +1,11 @@
+# Runtime dependencies of the API only (no torch / transformers / jupyter).
+# scikit-learn must match the version that pickled similarity/vectorizer.joblib.
+fastapi==0.168.0
+uvicorn==0.56.0
+pydantic==2.14.4
+pandas==3.1.2
+numpy==2.5.5
+scipy==1.18.1
+scikit-learn==1.10.0
+pyarrow==26.0.1
+joblib==1.6.0

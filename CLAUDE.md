@@ -95,9 +95,13 @@ Ratings model (`ml/ratings_model.py`): target = avg_rating, 1,631 products with 
   the data (directions are computed, not assumed).
 
 Build pipeline: `python ml/build_all.py` runs clean → similarity → (sentiment reused unless
-`--rerun-sentiment`) → clustering → ratings, verifies artifacts (including that review_sentiment
-review_ids still match reviews_clean rows) and writes `data/processed/manifest.json`. Backend runtime
-files (`RUNTIME_ARTIFACTS`) total ~2.4 MB; reviews_clean, review_sentiment and sentiment/ are build-only.
+`--rerun-sentiment`) → clustering → ratings → export, verifies artifacts (including that review_sentiment
+review_ids still match reviews_clean rows) and writes `data/processed/manifest.json`. `ml/export_api.py`
+merges products, review stats, sentiment and clusters into the slim `products_api.parquet` (0.6 MB).
+Backend runtime files (`RUNTIME_ARTIFACTS`): products_api.parquet, similarity/ (4 files), clusters.json,
+insights.json, manifest.json: ~1.2 MB. Everything else in data/processed/ is build-only.
+When RUNTIME_ARTIFACTS changes, update `backend/Dockerfile`, the root `.dockerignore` and
+`REQUIRED_FILES` in `backend/app/services/store.py`.
 Scripts that pickle objects must run through the importable module (see the `__main__` block of
 `ml/similarity.py`), or the vectorizer pickles as `__main__.split_ingredients` and won't load elsewhere.
 
@@ -106,6 +110,26 @@ The Kaggle token lives at `~/.kaggle/access_token`: never print, copy, or commit
 Re-download with:
 `kaggle datasets download -d nadyinky/sephora-products-and-skincare-reviews -p data/raw --unzip`
 
+## Run the backend
+```
+python ml/build_all.py                       # artifacts must exist first
+cd backend && uvicorn app.main:app --reload  # http://127.0.0.1:8000/docs
+```
+- FastAPI app in `backend/app/` (see `backend/README.md` for endpoints and the /recommend scoring).
+  It imports `ml.clean`, `ml.similarity` and `ml.clustering` (never `ml.sentiment`: no torch at runtime);
+  `app/__init__.py` puts the repo root (or the image's /app) on sys.path.
+- Env vars: `SKINSENSE_DATA_DIR` (default data/processed), `SKINSENSE_FRONTEND_URL` (CORS, comma-separated;
+  localhost:5173 always allowed).
+- Serves only the 1,910 recommendable products. Startup ~2 s; all endpoints < 35 ms median
+  (`pytest backend/tests/test_api_timing.py -s`).
+- `/recommend` score = 0.5 concern match (noisy-OR over active classes + highlights, sensitivity
+  penalties) + 0.3 skin-type sentiment (shrunk by n/(n+20)) + 0.2 Bayesian-rating percentile
+  (prior 50 reviews). avoid_ingredients is a hard filter; group words (fragrance, alcohol = drying
+  alcohols only, essential oils, parabens, silicones...) live in `AVOID_GROUPS`.
+- Docker: `docker build -f backend/Dockerfile -t skinsense-api .` from the repo root (not deployed;
+  Docker isn't installed on the dev machine, so the image was only checked by booting the same
+  file layout locally).
+
 ## Folder structure
 ```
 data/raw/         downloaded CSVs (gitignored)
@@ -113,7 +137,7 @@ data/processed/   cleaned data and exported artifacts (gitignored)
 notebooks/        exploration / EDA notebooks
 ml/               reusable Python pipeline code (a package)
 tests/            pytest tests for ml/
-backend/          FastAPI app
+backend/          FastAPI app (app/, tests/, Dockerfile, README.md)
 frontend/         React app
 requirements.txt  Python dependencies
 ```
@@ -139,7 +163,8 @@ python ml/sentiment.py analyze   # validation + product_sentiment.parquet (~20s)
 python ml/clustering.py          # k sweep + clusters + 2D map (~10s; --no-sweep, --k N)
 python ml/ratings_model.py       # CV + permutation importance -> insights.json (~15s)
 python ml/build_all.py           # everything above except sentiment + verify + manifest (~35s)
-pytest                           # unit tests (tests/)
+python ml/export_api.py          # products_api.parquet for the backend (~1s)
+pytest                           # unit tests (tests/ and backend/tests/)
 ```
 
 ## Build phases
@@ -154,6 +179,6 @@ pytest                           # unit tests (tests/)
 6. **Ratings model**: gradient boosting + feature importance (what drives ratings) ✅
    `ml/ratings_model.py`; both in `notebooks/04_clusters_and_ratings.ipynb`
 7. **Export artifacts**: one-command build + manifest ✅ `ml/build_all.py`
-8. **FastAPI**: serve recommendations and insights from the artifacts
+8. **FastAPI**: serve recommendations and insights from the artifacts ✅ `backend/`
 9. **React frontend**: search, recommendations, charts (Recharts)
 10. **Deploy**

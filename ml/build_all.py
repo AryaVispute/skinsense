@@ -9,6 +9,7 @@ Steps (each is the module's own script, run in a subprocess):
                     ml/sentiment.py run --per-product 150 && analyze             (~72 min on MPS)
     4. clustering   ml/clustering.py      product_clusters.parquet, clusters.json     (~10 s)
     5. ratings      ml/ratings_model.py   insights.json                               (~15 s)
+    6. export       ml/export_api.py      products_api.parquet (slim table for the API) (~1 s)
 Sentiment runs before clustering because clustering uses sentiment_score.
 
 Then every artifact is checked (exists, non-empty, row counts line up, sentiment
@@ -32,21 +33,23 @@ PROCESSED = ROOT / "data" / "processed"
 MANIFEST_PATH = PROCESSED / "manifest.json"
 SENTIMENT_PER_PRODUCT = 150
 
-# Files the FastAPI backend loads at runtime (paths relative to data/processed/).
+# Files the FastAPI backend loads at runtime (paths relative to data/processed/), plus
+# manifest.json itself. backend/Dockerfile copies exactly these.
 RUNTIME_ARTIFACTS: dict[str, str] = {
-    "products_clean.parquet": "product details (name, brand, price, size, highlights, ingredients)",
-    "product_review_stats.parquet": "review count, avg rating, % recommended, per skin type",
-    "product_sentiment.parquet": "sentiment scores per product and skin type, pros/cons phrases",
+    "products_api.parquet": "slim product table: details, parsed ingredients, highlights, review "
+                            "stats, sentiment per skin type, pros/cons, cluster, map x/y",
     "similarity/tfidf_matrix.npz": "ingredient TF-IDF matrix (rows = products), for find_similar",
     "similarity/product_index.parquet": "matrix row <-> product_id + metadata",
     "similarity/config.json": "similarity weighting settings",
-    "similarity/vectorizer.joblib": "fitted vectorizer (only to score new ingredient lists)",
-    "product_clusters.parquet": "cluster_id and 2D map x/y per product",
+    "similarity/vectorizer.joblib": "fitted vectorizer (scores pasted ingredient lists)",
     "clusters.json": "cluster names, descriptions, stats, top ingredients",
     "insights.json": "ratings model metrics, feature importance, findings",
 }
-# Built along the way but not needed by the backend.
-BUILD_ONLY_ARTIFACTS = ["reviews_clean.parquet", "review_sentiment.parquet", "sentiment/"]
+# Built along the way but not needed by the backend (products_api.parquet replaces the
+# four per-product tables).
+BUILD_ONLY_ARTIFACTS = ["products_clean.parquet", "product_review_stats.parquet",
+                        "product_sentiment.parquet", "product_clusters.parquet",
+                        "reviews_clean.parquet", "review_sentiment.parquet", "sentiment/"]
 
 
 def run_step(name: str, args: list[str]) -> float:
@@ -82,6 +85,9 @@ def verify(processed: Path = PROCESSED) -> list[str]:
     index = pd.read_parquet(processed / "similarity/product_index.parquet", columns=["product_id"])
     clusters = pd.read_parquet(processed / "product_clusters.parquet")
     sentiment = pd.read_parquet(processed / "product_sentiment.parquet", columns=["product_id"])
+    api = pd.read_parquet(processed / "products_api.parquet", columns=["product_id"])
+    if list(api["product_id"]) != list(index["product_id"]):
+        problems.append("products_api rows don't match the similarity index (re-run export)")
     if set(index["product_id"]) != rec:
         problems.append("similarity index != recommendable products (re-run similarity)")
     if set(clusters["product_id"]) != rec:
@@ -174,6 +180,7 @@ def main() -> None:
                   "(pass --rerun-sentiment to rebuild)")
         times["clustering"] = run_step("clustering", ["ml/clustering.py", "--no-sweep"])
         times["ratings"] = run_step("ratings model", ["ml/ratings_model.py"])
+        times["export"] = run_step("export API table", ["ml/export_api.py"])
 
     print(f"\n{'#' * 78}\n# verify\n{'#' * 78}")
     problems = verify()
