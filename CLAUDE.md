@@ -241,4 +241,4 @@ pytest                           # unit tests (tests/ and backend/tests/)
 7. **Export artifacts**: one-command build + manifest ✅ `ml/build_all.py`
 8. **FastAPI**: serve recommendations and insights from the artifacts ✅ `backend/`
 9. **React frontend**: search, recommendations, charts (Recharts) ✅ `frontend/`
-10. **Deploy**: prepared (Dockerfile, `render.yaml`, `frontend/vercel.json`, CI, README, LICENSE); not live yet
+10. **Deploy**: live at https://skinsense.aryaaa.in (Vercel) + https://skinsense-api-2spx.onrender.com (Render). CI workflow kept on local branch `ci-workflow` until the PAT has the `workflow` scope
