@@ -168,7 +168,10 @@ npm run gen:api                              # regenerate src/api/schema.d.ts af
   no fake testimonials/logos; review phrases are labelled "from Sephora reviews"; no product photos
   (the hero heading texture is generated in `masked-heading/marble.ts`).
 - Third-party: MagicBento, MaskedHeading (TS + Tailwind, the demo's "Duotone"/tinted preset with tint `#cb7087`) and
-  HoloMosaic (WebGL2, React Bits), Hanging Footnote (Aceternal), persona-avatars (quiz only), gsap. See the
+  HoloMosaic (WebGL2, React Bits), Hanging Footnote (Aceternal), persona-avatars (quiz only), gsap.
+  Quiz step 1 uses `components/quiz/PersonaCard.tsx`: card hover/keyboard focus pops the avatar (spring scale + lift,
+  head breaks out via a clip-path dome, `.persona-pop` in index.css) and drives the library's own expression (brows,
+  smile, nod, eye-tracking CSS vars, no head rotation). `headTop` per persona is measured from the SVG; reduced motion = border only. See the
   frontend README for licences. HoloMosaic is wrapped by `holo-mosaic/RoseMosaic.tsx` (pink recolour, lazy chunk,
   static gradient without WebGL2 or with reduced motion) and used by the intro loader (`layout/IntroLoader.tsx`:
   ≤ 1.5 s, once per session, click/key skips, never with reduced motion) and the landing hero card.

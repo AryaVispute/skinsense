@@ -304,6 +304,135 @@
   }
 }
 
+/* Quiz persona cards (components/quiz/PersonaCard.tsx). The avatar is drawn without its own clip and
+   background: .persona-disc is the circle, .persona-figure clips the portrait to it, and on hover that clip
+   grows a dome so the head breaks slightly out of the frame. All motion sits in the no-preference block. */
+:root {
+  --persona-spring: cubic-bezier(0.3, 1.35, 0.55, 1);  /* ~6% overshoot, settles once */
+  --persona-lift-shadow: 0 12px 16px -10px rgba(110, 48, 66, 0.45), 0 0 0 1px rgba(203, 112, 135, 0.28),
+    0 8px 26px -6px rgba(203, 112, 135, 0.38);
+}
+.dark {
+  --persona-lift-shadow: 0 14px 18px -10px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(221, 146, 163, 0.35),
+    0 8px 30px -4px rgba(203, 112, 135, 0.45);
+}
+.persona-pop {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 64px;
+  height: 64px;
+  transform-origin: 50% 35%;  /* grows mostly downward, so the popped head stays inside the card */
+}
+.persona-disc {
+  position: absolute;
+  inset: 0.5px;  /* tucked inside the figure's clip, so no rim shows under the dark suits */
+  border-radius: 9999px;
+  background: #ffeff4;  /* the portrait's own background colour (first AVATAR_COLORS entry) */
+}
+.persona-disc::after {  /* the portrait's faint inner ring, redrawn on the disc */
+  content: "";
+  position: absolute;
+  inset: 2.3px;
+  border-radius: inherit;
+  border: 0.8px solid rgba(255, 255, 255, 0.45);
+}
+.persona-figure {
+  position: absolute;
+  inset: 0;
+  clip-path: path("M0,32 C0,14.33 14.33,0 32,0 C49.67,0 64,14.33 64,32 C64,49.67 49.67,64 32,64 C14.33,64 0,49.67 0,32 Z");
+}
+.persona-figure > [data-pa] {
+  display: block;
+  transform-origin: 50% 100%;
+}
+.persona-figure > [data-pa] > g[clip-path] {
+  clip-path: none;
+}
+.persona-figure > [data-pa] > g[clip-path] > rect:first-child {
+  fill: transparent;
+}
+.persona-figure > [data-pa] > g[clip-path] > circle[stroke-opacity] {
+  display: none;
+}
+.persona-pop[data-on] .persona-disc {
+  box-shadow: 0 0 0 2px var(--color-rose-400);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .persona-pop {
+    transition: transform 320ms var(--persona-spring);
+  }
+  .persona-disc {
+    transition: box-shadow 320ms ease;
+  }
+  .persona-figure {
+    transition: clip-path 320ms var(--persona-spring);
+  }
+  .persona-figure > [data-pa] {
+    transition: transform 320ms var(--persona-spring);
+  }
+
+  /* Selected: a gentle version of the popped state. */
+  .persona-pop[data-on] {
+    transform: translateY(-3px) scale(1.08);
+  }
+  .persona-pop[data-on] .persona-disc {
+    box-shadow: 0 0 0 2px var(--color-rose-400), 0 8px 22px -8px var(--glow);
+  }
+
+  /* Hovered or keyboard-focused card. */
+  .persona-pop[data-hot] {
+    transform: translateY(-6px) scale(1.2);
+  }
+  .persona-pop[data-hot] .persona-disc {
+    box-shadow: var(--persona-lift-shadow);
+  }
+  .persona-pop[data-hot][data-on] .persona-disc {
+    box-shadow: 0 0 0 2px var(--color-rose-400), var(--persona-lift-shadow);
+  }
+  .persona-pop[data-hot] .persona-figure {
+    clip-path: path("M0,32 C0,4 8,-16 32,-16 C56,-16 64,4 64,32 C64,49.67 49.67,64 32,64 C14.33,64 0,49.67 0,32 Z");
+  }
+  .persona-pop[data-hot] .persona-figure > [data-pa] {
+    /* --persona-rise is set per persona so each head ends just above the circle; the 1px drop keeps the
+       bust (raised a little by the library's hover lift) covering the circle's bottom edge. */
+    transform: translateY(1px) scale(var(--persona-rise, 1.2));
+  }
+
+  /* The library's hover expression, driven by the card and turned up (units = the 160-unit viewBox). */
+  .persona-pop.persona-pop[data-hot] [data-part="lift"] {
+    translate: 0 -4px;
+  }
+  .persona-pop.persona-pop[data-hot] [data-part="brows"] {
+    translate: 0 -6px;
+  }
+  .persona-pop.persona-pop[data-hot] [data-part="mouth-rest"] {
+    opacity: 0;
+  }
+  .persona-pop.persona-pop[data-hot] [data-part="mouth-hover"] {
+    opacity: 1;
+  }
+  .persona-pop.persona-pop[data-hot] [data-part="bust"] {
+    animation: none;  /* the library's breathing lifts the bust off the circle's bottom edge */
+  }
+  .persona-pop.persona-pop[data-hot] [data-part="eyes"] {
+    animation: persona-blink 2.4s ease 0.3s 1;  /* one blink on arrival instead of the idle schedule */
+  }
+  .persona-pop [data-part="iris"],
+  .persona-pop [data-part="catch"] {
+    transition: transform 0.2s ease-out;
+  }
+  .persona-pop [data-part="head"] {
+    transition: translate 0.3s ease-out;
+  }
+}
+@keyframes persona-blink {
+  0%, 100% { transform: scaleY(1); }
+  5% { transform: scaleY(0.08); }
+  10% { transform: scaleY(1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

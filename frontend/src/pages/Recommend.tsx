@@ -12,18 +12,19 @@ import { EmptyState, ErrorState } from "@/components/common/States"
 import { Chip, ProductCard, ProductCardSkeleton } from "@/components/product/ProductCard"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { PersonaCard } from "@/components/quiz/PersonaCard"
 import { Slider } from "@/components/ui/slider"
 import { int, usd } from "@/lib/format"
 
 /* Skin-type personas. "Sensitive" isn't a skin type in the review data, so it ranks
    by overall review sentiment and adds the sensitivity concern instead. */
 type Persona = "dry" | "oily" | "combination" | "normal" | "sensitive"
-const PERSONAS: { key: Persona; label: string; blurb: string; avatar: string }[] = [
-  { key: "dry", label: "Dry", blurb: "Feels tight, can flake, rarely shiny", avatar: "executive/ingrid" },
-  { key: "oily", label: "Oily", blurb: "Shiny by midday, visible pores", avatar: "executive/kwame" },
-  { key: "combination", label: "Combination", blurb: "Oily T-zone, drier cheeks", avatar: "executive/priya" },
-  { key: "normal", label: "Normal", blurb: "Mostly balanced, few reactions", avatar: "executive/kenji" },
-  { key: "sensitive", label: "Sensitive", blurb: "Reacts easily: redness, stinging", avatar: "executive/amara" },
+const PERSONAS: { key: Persona; label: string; blurb: string; avatar: string; headTop: number }[] = [
+  { key: "dry", label: "Dry", blurb: "Feels tight, can flake, rarely shiny", avatar: "executive/ingrid", headTop: 7 },
+  { key: "oily", label: "Oily", blurb: "Shiny by midday, visible pores", avatar: "executive/kwame", headTop: 12 },
+  { key: "combination", label: "Combination", blurb: "Oily T-zone, drier cheeks", avatar: "executive/priya", headTop: 11.6 },
+  { key: "normal", label: "Normal", blurb: "Mostly balanced, few reactions", avatar: "executive/kenji", headTop: 11.5 },
+  { key: "sensitive", label: "Sensitive", blurb: "Reacts easily: redness, stinging", avatar: "executive/amara", headTop: 8.4 },
 ]
 const AVATAR_COLORS = ["#ffeff4", "#fbcfd8", "#cb7087", "#8c4258", "#fff1e4"]
 
@@ -171,25 +172,18 @@ function SkinStep({ answers, set, next }: StepProps) {
       nextDisabled={!answers.skin}
     >
       <div role="radiogroup" aria-label="Skin type" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {PERSONAS.map((p) => {
-          const on = answers.skin === p.key
-          return (
-            <button
-              key={p.key}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => set({ skin: p.key })}
-              className={`flex flex-col items-start rounded-xl border p-4 text-left transition-colors ${
-                on ? "border-rose-400 bg-tint shadow-[0_0_0_1px_var(--color-rose-400)]" : "border-rule bg-card hover:border-tint-edge"
-              }`}
-            >
-              <Avatar avatar={p.avatar} size={64} shape="circle" colors={AVATAR_COLORS} motion="hover" title={`${p.label} skin persona`} />
-              <span className="mt-4 font-semibold tracking-tight text-2xl">{p.label}</span>
-              <span className="mt-1 text-sm text-graphite">{p.blurb}</span>
-            </button>
-          )
-        })}
+        {PERSONAS.map((p) => (
+          <PersonaCard
+            key={p.key}
+            avatar={p.avatar}
+            headTop={p.headTop}
+            label={p.label}
+            blurb={p.blurb}
+            colors={AVATAR_COLORS}
+            selected={answers.skin === p.key}
+            onSelect={() => set({ skin: p.key })}
+          />
+        ))}
       </div>
     </StepShell>
   )
